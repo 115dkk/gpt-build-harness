@@ -2,7 +2,7 @@
 
 # 클라우드 세션 (claude.ai/code)
 
-Claude Code 클라우드 세션에서는 ClaudeRipple 라우터가 돌지 않고, 호스팅 환경이 세션의 API 연결을 관리합니다. 따라서 `Agent(gpt-worker)`, `Agent(astra-worker)`, `Agent(astra2-worker)`를 호출해도 GPT로 가지 않고 알림 없이 Claude 모델로 실행합니다. 클라우드 세션에서는 대신 `cloud/`의 도구 묶음을 씁니다. 하네스가 ClaudeRipple 이전에 쓰던 Anthropic-to-codex 프록시와, 각 GPT 작업을 그 프록시에 연결한 자식 `claude -p`로 실행하는 런처입니다.
+Claude Code 클라우드 세션에서는 ClaudeRipple 라우터가 돌지 않고, 호스팅 환경이 세션의 API 연결을 관리합니다. 따라서 `Agent(gpt-worker)`, `Agent(astra-worker)`, `Agent(astra2-worker)`를 호출해도 GPT로 가지 않고, 아무 경고 없이 Claude 모델에서 돕니다. 클라우드 세션에서는 대신 `cloud/`의 도구 묶음을 씁니다. 하네스가 ClaudeRipple 이전에 쓰던 Anthropic-to-codex 프록시와, 각 GPT 작업을 그 프록시에 연결한 자식 `claude -p`로 실행하는 런처입니다.
 
 ## 인증 정보 하나, 열흘
 

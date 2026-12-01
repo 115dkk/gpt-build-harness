@@ -71,7 +71,9 @@ if ! healthy; then
   log="${GPT_PROXY_LOG:-/tmp/gpt-proxy-$port.log}"
   echo "[gpt-agent] starting gpt-proxy on 127.0.0.1:$port (log $log)" >&2
   # NODE_USE_ENV_PROXY makes Node's fetch go out through the session's HTTPS_PROXY.
-  GPT_PROXY_PORT="$port" GPT_PROXY_LOG="$log" GPT_PROXY_AUTH="${GPT_PROXY_AUTH:-none}" NODE_USE_ENV_PROXY=1 \
+  # The proxy logs every line to stderr, so the redirect alone fills the log (and keeps a
+  # startup crash); setting GPT_PROXY_LOG as well would write each line twice.
+  GPT_PROXY_PORT="$port" GPT_PROXY_AUTH="${GPT_PROXY_AUTH:-none}" NODE_USE_ENV_PROXY=1 \
     nohup node "$here/gpt-proxy.mjs" >>"$log" 2>&1 &
   for _ in $(seq 1 50); do healthy && break; sleep 0.2; done
   healthy || { echo "gpt-agent: the proxy did not come up on $port; see $log" >&2; exit 1; }
