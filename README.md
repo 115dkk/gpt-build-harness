@@ -17,8 +17,9 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 
 - 라우터 배선과 호출이 안 될 때: [routing.md](references/routing.md) ([한국어](references/routing_ko.md))
 - 검증된 함정: [pitfalls.md](references/pitfalls.md) ([한국어](references/pitfalls_ko.md))
+- 웹(claude.ai/code)의 클라우드 세션: [cloud.md](references/cloud.md) ([한국어](references/cloud_ko.md))
 - 위임 방침: [gpt-workers.md](rules/gpt-workers.md) ([한국어](rules/gpt-workers_ko.md))
-- 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md)
+- 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md) (한국어는 각 파일의 `_ko` 짝)
 
 ## 1.1.0에서 바뀐 것
 

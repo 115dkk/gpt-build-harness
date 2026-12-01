@@ -27,7 +27,7 @@ Instead of burning Claude on the whole build, attach GPT as a labourer: delegate
 
 ## Model facts, all measured
 
-**Daybreak Blue is the backend labourer; ASTRA wires, looks things up, writes the i18n catalogues and audits.** Neither draws: since 2026-09-25 screens are Claude Opus 5.5's work. Nothing else is called on the GPT side: luna/sol/terra and the rest of the 5.x line are discarded as targets.
+**Daybreak Blue is the backend labourer; ASTRA wires, looks things up, writes the i18n catalogues and audits.** Neither draws: since 2026-09-25 screens are Claude Opus 5.5's work. The only other GPT model called is ASTRA2, and only in the two cases below; luna/sol/terra and the rest of the 5.x line are discarded as targets.
 
 - **Daybreak Blue, slug `gpt-daybreak-blue`**, with no version prefix. Confirmed against the codex responses backend on 2026-08-19: `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak` return HTTP 400, and only `gpt-daybreak-blue` returns 200. It is the tuning of GPT-5.6 Sol, and it stays the default for backend labour because it is cheaper on the subscription quota and just as good at it.
 - **ASTRA, slug `gpt-6-astra`.** Verified live on 2026-09-05: it returns 200 and echoes `model: gpt-6-astra`, while `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all return HTTP 400.
@@ -53,7 +53,7 @@ Opus 5.5 needs no agent definition of its own. The Agent tool's `model` argument
 
 ## When the quota is spent
 
-Both GPT models draw on one ChatGPT subscription quota, so a 429 `usage_limit_reached` from either means both are out. Measured 2026-09-18: both slugs came back 429 within a minute on the same credentials. The failure shows in the Agent result and in `clauderipple logs`.
+All the GPT models draw on one ChatGPT subscription quota, so a 429 `usage_limit_reached` from any of them means all are out. Measured 2026-09-18: both slugs came back 429 within a minute on the same credentials. The failure shows in the Agent result and in `clauderipple logs`.
 
 Do not wait for the quota to come back. Repeat the same call, same worker and same brief, with `model: "opus"` added. The worker's own instructions stay in force and only the model changes: measured 2026-09-25, `gpt-worker` called that way answered as `claude-opus-5-5`. Take any model marker off the brief's first line first: the router honours a marker on any model, so a brief that still carries one sends the stand-in straight back to the spent quota.
 
