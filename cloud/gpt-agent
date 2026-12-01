@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# gpt-agent: run one GPT worker job from a Claude Code cloud session (claude.ai/code).
+#
+#   gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t TOOLS] [--bash] [-C DIR] BRIEF [-- CLAUDE_ARGS...]
+#
+#   BRIEF   a file holding the task brief, or - to read it from stdin
+#   -m      daybreak (gpt-daybreak-blue, default), astra (gpt-6-astra), astra2 (gpt-6.2-astra)
+#   -e      effort; default high, and xhigh for astra2
+#   -t      allowed tools (default Read,Edit,Write,Grep,Glob,WebSearch,WebFetch);
+#           GPT_AGENT_EXTRA_TOOLS (comma-separated) is appended
+#   --bash  also allow Bash (an unattended shell; open it on purpose)
+#   -C      working directory for the child
+#
+# A child `claude -p` talks to gpt-proxy.mjs on 127.0.0.1, which turns its Anthropic
+# requests into ChatGPT codex calls. The proxy sends no credentials (GPT_PROXY_AUTH=none):
+# the environment's network secret for chatgpt.com adds the access token outside the VM.
+set -euo pipefail
+
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+model=daybreak
+effort=
+tools='Read,Edit,Write,Grep,Glob,WebSearch,WebFetch'
+allow_bash=0
+cwd=
+port="${GPT_PROXY_PORT:-8788}"
+
+usage() { sed -n '2,13p' "$0" >&2; exit 2; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -m) model="${2:?}"; shift 2 ;;
+    -e) effort="${2:?}"; shift 2 ;;
+    -t) tools="${2:?}"; shift 2 ;;
+    --bash) allow_bash=1; shift ;;
+    -C) cwd="${2:?}"; shift 2 ;;
+    -h|--help) usage ;;
+    -) break ;;
+    -*) echo "gpt-agent: unknown option $1" >&2; usage ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 1 ] || usage
+brief="$1"; shift
+[ "${1:-}" = "--" ] && shift
+
+# Compaction points: Daybreak compacts at 500k; both ASTRAs carry 1M and compact at 860k.
+# Claude Code knows none of these slugs, so the window is pinned here.
+case "$model" in
+  daybreak) slug=gpt-daybreak-blue; effort="${effort:-high}";  window=500000; ctx= ;;
+  astra)    slug=gpt-6-astra;       effort="${effort:-high}";  window=860000; ctx=1000000 ;;
+  astra2)   slug=gpt-6.2-astra;     effort="${effort:-xhigh}"; window=860000; ctx=1000000 ;;
+  *) echo "gpt-agent: -m takes daybreak, astra or astra2" >&2; exit 2 ;;
+esac
+case "$effort" in
+  high|xhigh|max) ;;
+  *) echo "gpt-agent: -e takes high, xhigh or max (ultra is a Codex client mode the endpoint refuses)" >&2; exit 2 ;;
+esac
+if [ "$allow_bash" = 1 ]; then tools="$tools,Bash"; fi
+if [ -n "${GPT_AGENT_EXTRA_TOOLS:-}" ]; then tools="$tools,${GPT_AGENT_EXTRA_TOOLS#,}"; fi
+
+if [ "$brief" != "-" ] && [ ! -f "$brief" ]; then
+  echo "gpt-agent: brief file not found: $brief" >&2; exit 2
+fi
+
+# The proxy is local: keep it out of the session's egress proxy.
+export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}"
+export no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}"
+
+healthy() { curl -fsS -m 5 --noproxy '*' "http://127.0.0.1:$port/health" >/dev/null 2>&1; }
+if ! healthy; then
+  log="${GPT_PROXY_LOG:-/tmp/gpt-proxy-$port.log}"
+  echo "[gpt-agent] starting gpt-proxy on 127.0.0.1:$port (log $log)" >&2
+  # NODE_USE_ENV_PROXY makes Node's fetch go out through the session's HTTPS_PROXY.
+  # The proxy logs every line to stderr, so the redirect alone fills the log (and keeps a
+  # startup crash); setting GPT_PROXY_LOG as well would write each line twice.
+  GPT_PROXY_PORT="$port" GPT_PROXY_AUTH="${GPT_PROXY_AUTH:-none}" NODE_USE_ENV_PROXY=1 \
+    nohup node "$here/gpt-proxy.mjs" >>"$log" 2>&1 &
+  for _ in $(seq 1 50); do healthy && break; sleep 0.2; done
+  healthy || { echo "gpt-agent: the proxy did not come up on $port; see $log" >&2; exit 1; }
+fi
+
+if [ -n "$cwd" ]; then cd "$cwd"; fi
+
+envs=(
+  "ANTHROPIC_BASE_URL=http://127.0.0.1:$port"
+  "ANTHROPIC_MODEL=$slug-$effort"
+  "API_TIMEOUT_MS=${API_TIMEOUT_MS:-600000}"
+  "CLAUDE_CODE_AUTO_COMPACT_WINDOW=$window"
+)
+if [ -n "$ctx" ]; then envs+=("CLAUDE_CODE_MAX_CONTEXT_TOKENS=$ctx"); fi
+
+echo "[gpt-agent] model=$slug-$effort tools=$tools autocompact=$window" >&2
+# The brief goes in on stdin, and extra arguments go before --allowedTools,
+# which is variadic and would swallow a positional prompt or anything after it.
+if [ "$brief" = "-" ]; then
+  env "${envs[@]}" claude -p "$@" --allowedTools "$tools"
+else
+  env "${envs[@]}" claude -p "$@" --allowedTools "$tools" <"$brief"
+fi
