@@ -1,16 +1,17 @@
 ---
 name: gpt-build-harness
 description: >-
-  Operating manual for the two GPT labourers that run on the ChatGPT
+  Operating manual for the GPT labourers that run on the ChatGPT
   subscription quota: Daybreak Blue (gpt-daybreak-blue) for backend work,
   ASTRA (gpt-6-astra) for wiring backend to frontend, knowledge-heavy
-  implementation, i18n catalogues and audits. Screens are not GPT work: Claude Opus 5.5 draws
-  them, and Opus 5.5 also stands in for both GPT workers when the quota is
+  implementation, i18n catalogues and audits, and ASTRA2 (gpt-6.2-astra) only
+  for dead ends and single-metric optimisation. Screens are not GPT work: Claude Opus 5.5 draws
+  them, and Opus 5.5 also stands in for the GPT workers when the quota is
   spent. Holds the measured model facts (slugs, effort rungs, context
-  windows), how the ClaudeRipple router puts both one Agent() call away in
+  windows), how the ClaudeRipple router puts each one Agent() call away in
   every session, how to write a task brief, what to do on a spent quota, and
-  the pitfalls. Read it before delegating to gpt-worker or astra-worker the
-  first time in a session, and whenever a call does not route, a worker's
+  the pitfalls. Read it before delegating to a GPT worker the first time in
+  a session, and whenever a call does not route, a worker's
   output looks like Claude wrote it, or a gate fails in a way the worker did
   not report. Who gets which task is not here: that policy is always loaded
   from ~/.claude/rules/gpt-workers.md.
@@ -30,6 +31,7 @@ Instead of burning Claude on the whole build, attach GPT as a labourer: delegate
 
 - **Daybreak Blue, slug `gpt-daybreak-blue`**, with no version prefix. Confirmed against the codex responses backend on 2026-08-19: `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak` return HTTP 400, and only `gpt-daybreak-blue` returns 200. It is the tuning of GPT-5.6 Sol, and it stays the default for backend labour because it is cheaper on the subscription quota and just as good at it.
 - **ASTRA, slug `gpt-6-astra`.** Verified live on 2026-09-05: it returns 200 and echoes `model: gpt-6-astra`, while `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all return HTTP 400.
+- **ASTRA2, slug `gpt-6.2-astra`, effort `xhigh`.** Registered 2026-11-18 and called only for a dead end that needs an outlandish fix or for pushing one measurable number further; never for ordinary work (user decision 2026-12-01, on a field report of 2026-11-30). Given a numeric goal and a way to score it, it climbs better than a person does, but its prose is incoherent, so Claude reads and re-measures its report and the user never talks to it. Told outright to try unorthodox things, it finds clever fixes. How to brief it is in the agent file `astra2-worker.md` and in the policy.
 - **Effort: `high` by default, and high is the sweet spot.** Three rungs are used, `high`, `xhigh` and `max`; `low` and `medium` never are. On Daybreak, `max` stays reserved for hopelessly hard problems. On ASTRA the two rungs above high are open but **unmeasured**, so climb them deliberately and report what you find.
 - **`ultra` is not sendable.** The responses endpoint answers HTTP 400 for it on both models, listing none/minimal/low/medium/high/xhigh/max (measured 2026-09-05). Ultra is a Codex client mode, so it is selectable for ASTRA in the Codex app and CLI but never here. The router clamps `ultra` to `max` rather than forwarding it.
 - **Context windows differ, and `contextWindow` is not the compaction point.** Claude Code compacts at `contextWindow - min(maxOutputTokens, 20000) - 13000`, a fixed reserve rather than a fraction (read from the 2.1.258 binary). With `behavesAs` inheriting an Opus-sized output cap, the reserve is a flat 33,000. So the config carries the compaction target plus 33,000: Daybreak 533000 to compact at 500k, ASTRA 893000 to compact at 860k. See the pitfalls.
@@ -46,6 +48,8 @@ One router in front of everything, so one calling form. `Agent(gpt-worker)` is D
 The setup, the config file and what to do when a call does not route are in `references/routing.md`.
 
 Opus 5.5 needs no agent definition of its own. The Agent tool's `model` argument takes `"opus"`, which follows the newest Opus and went out as `claude-opus-5-5` when measured on 2026-09-25. For screens the main session should not draw itself, that is `Agent(subagent_type: "general-purpose", model: "opus")`. The argument also overrides an agent file's `model:` line, which is what the quota fallback below relies on.
+
+**In a cloud session (claude.ai/code) none of this routes.** There is no router there and the host owns the API connection, so an `Agent(gpt-worker)` call would quietly run on Claude. Use the cloud kit instead: `gpt-agent -m daybreak|astra|astra2 brief.md` from Bash, which runs the job as a child `claude -p` through a local proxy, with one ChatGPT access token held as the environment's network secret. Setup, calling and failures are in `references/cloud.md`; read it before the first delegation in a cloud session.
 
 ## When the quota is spent
 

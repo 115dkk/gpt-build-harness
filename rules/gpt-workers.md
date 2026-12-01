@@ -2,11 +2,13 @@
 
 Backend implementation goes to the GPT workers without being asked; screens are drawn by Claude Opus 5.5. When a task fits, Claude delegates on its own and says so in one line, because being told to delegate every time is the chore this policy exists to remove.
 
-There are three workers. Daybreak Blue (`gpt-daybreak-blue`) takes the backend. ASTRA (`gpt-6-astra`) takes the seam between backend and frontend, work that needs more knowledge than plain backend, i18n catalogues, and audits. Opus 5.5 (`claude-opus-5-5`) takes the screens. For both GPT models, `high` effort is the default and the sweet spot; pick `xhigh` or `max` only when the problem is genuinely hard.
+There are three workers. Daybreak Blue (`gpt-daybreak-blue`) takes the backend. ASTRA (`gpt-6-astra`) takes the seam between backend and frontend, work that needs more knowledge than plain backend, i18n catalogues, and audits. Opus 5.5 (`claude-opus-5-5`) takes the screens. For both GPT models, `high` effort is the default and the sweet spot; pick `xhigh` or `max` only when the problem is genuinely hard. There is also ASTRA2 (`gpt-6.2-astra`), called only in the two situations under "When to call ASTRA2".
 
 ## How to call them
 
 The ClaudeRipple router runs all the time, so `Agent(gpt-worker)` and `Agent(astra-worker)` work in any session. There is no launcher, no child `claude -p` and no relay. To change model or effort for one call, put a marker such as `[[gpt: <model>@<effort>]]` on the first line of the brief. Opus 5.5 is called through the Agent tool's `model` argument set to `"opus"`, an alias that follows the newest Opus (it went out as `claude-opus-5-5` when measured on 2026-09-25). It has no agent definition of its own.
+
+A cloud session (claude.ai/code) has no router, so the Agent calls above do not route there. Run the same brief from Bash with `gpt-agent -m daybreak|astra|astra2 <brief file>` instead; the skill's `references/cloud.md` has the setup.
 
 ## Daybreak's work
 
@@ -26,6 +28,24 @@ Audits: show ASTRA finished code or a diff and have it look for defects.
 
 Screens. ASTRA does not make views, components, layouts, styles or mockups. When wiring takes it into a screen file, it changes calls and state only and leaves markup and styles alone. ASTRA never does design.
 
+## When to call ASTRA2
+
+ASTRA2 (`Agent(astra2-worker)`, `gpt-6.2-astra@xhigh`) is never called for ordinary work. There are two situations, and only two:
+
+- **A dead end.** The conventional fixes have been tried and none worked, and what is needed is a solution so outlandish nobody would think of it, that nonetheless works.
+- **One point is all that matters.** Like a case where something simply has to get faster: a single number (speed, memory, size) has to go up, and nothing else counts.
+
+Everything else (implementation, wiring, i18n, audits) stays with Daybreak and ASTRA. The basis is a field report shared on 2026-11-30: given a clear goal and a clear score, ASTRA2 climbs that score better than a person does, but its coherence and readability are poor enough that as a conversation partner it is close to unintelligible. Told outright to try radical, unorthodox things, it is unusually good at finding clever fixes.
+
+How to run it:
+
+- It never talks to the user. Claude reads its report, checks it, and passes on what holds in plain words; never paste the report through.
+- Nail the goal down as a number in the brief: the measuring command, the baseline, the files it may change, and the invariants to keep (tests passing, public interfaces, file formats). Without a measurable goal it fixates on 0.1-point trivia, so work whose goal cannot be written as a number does not go to ASTRA2.
+- Say outright in the brief that hypotheses off the beaten track are wanted.
+- When more ideas are needed, run several ASTRA2 calls side by side and give one of them a moonshot brief with an absurdly ambitious target (100 times faster, 99% less memory). Claude filters what comes out of it and feeds the useful ideas into the other briefs.
+- Accept a result only after Claude has re-measured it with the same command and checked the invariants. It misses instructions often, so look for out-of-scope changes in the diff.
+- Effort is `xhigh` by default. The router clamps `ultra` to `max`.
+
 ## Opus 5.5's work
 
 All screens: new views, component sets, layout and style systems, mockups, gallery pages. When a screen needs new text, Opus settles the keys and ASTRA writes the catalogue entries. Opus 5.5 draws better than ASTRA, so it also raises a frontend from nothing.
@@ -34,7 +54,7 @@ If the main session runs Opus 5.5 it may draw directly. When the batch is large 
 
 ## When the GPT quota is spent
 
-Daybreak and ASTRA share one ChatGPT subscription quota, so a 429 `usage_limit_reached` from either means neither can run. It also shows in `clauderipple logs`, and sometimes the user says so. Do not wait for the quota to come back: call the same worker with the same brief and add `model: "opus"`. That argument overrides the agent file's `model:` line, so the worker's boundaries stay in force and only the model changes (measured with `gpt-worker` on 2026-09-25). Remove any model marker from the brief's first line first: the router honours a marker on any model, and one left in place sends the call straight back to the spent quota.
+Daybreak, ASTRA and ASTRA2 share one ChatGPT subscription quota, so a 429 `usage_limit_reached` from any of them means none can run. It also shows in `clauderipple logs`, and sometimes the user says so. Do not wait for the quota to come back: call the same worker with the same brief and add `model: "opus"`. That argument overrides the agent file's `model:` line, so the worker's boundaries stay in force and only the model changes (measured with `gpt-worker` on 2026-09-25). Remove any model marker from the brief's first line first: the router honours a marker on any model, and one left in place sends the call straight back to the spent quota.
 
 ## What Claude keeps
 

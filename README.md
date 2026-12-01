@@ -10,6 +10,7 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 |---|---|---|---|
 | Daybreak Blue | `gpt-daybreak-blue` | 화면과 무관한 구현(서비스, 네이티브 코드, 스크립트, 빌드와 테스트 보조 코드)과 그 단위 테스트 | `Agent(gpt-worker)` |
 | ASTRA | `gpt-6-astra` | 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
+| ASTRA2 | `gpt-6.2-astra` | 막다른 길에서 괴상하지만 통하는 해법을 찾는 일, 속도나 메모리처럼 숫자 하나만 중요한 최적화. 평범한 작업에는 부르지 않는다 | `Agent(astra2-worker)` |
 | Opus 5.5 | `claude-opus-5-5` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
 
 방법론은 [SKILL.md](SKILL.md)와 [references/](references/)에, 누구에게 무엇을 맡기는지는 [rules/gpt-workers.md](rules/gpt-workers.md)에 있다. 한국어로 읽으려면 각 문서의 `_ko` 짝을 본다.
@@ -17,7 +18,13 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 - 라우터 배선과 호출이 안 될 때: [routing.md](references/routing.md) ([한국어](references/routing_ko.md))
 - 검증된 함정: [pitfalls.md](references/pitfalls.md) ([한국어](references/pitfalls_ko.md))
 - 위임 방침: [gpt-workers.md](rules/gpt-workers.md) ([한국어](rules/gpt-workers_ko.md))
-- 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md)
+- 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md)
+
+## 1.1.0에서 바뀐 것
+
+- **ASTRA2(`gpt-6.2-astra`)를 넣었다.** 평범한 작업에는 부르지 않고 두 경우에만 부른다. 정석적인 해법을 다 써 봤는데도 막혀서 괴상하지만 통하는 해법이 필요할 때, 그리고 반드시 더 최적화해야 하는 상황처럼 숫자 하나만 중요할 때다. 목표를 숫자로 주고 채점 방법을 정해 주면 그 점수를 기준으로 해법을 고친다. 보고가 횡설수설이라 사람과 직접 말을 섞게 하지 않고, Claude가 결과를 다시 재고 걸러서 옮긴다.
+- **웹(claude.ai/code)에서도 돈다.** 클라우드 세션에는 라우터가 없으므로 [cloud/](cloud/)의 프록시와 bash 런처 `gpt-agent`로 GPT를 부른다. 필요한 자격 증명은 클라우드 환경의 네트워크 비밀값에 넣은 ChatGPT 액세스 토큰 하나뿐이고, 토큰 수명인 열흘 동안 그대로 돈다. 갱신 토큰도 계정 ID도 필요 없다.
+- 프록시는 Codex 판 번호 헤더를 기본으로 보내지 않는다. 낡은 판을 대면 새 모델이 거절하기 때문이다. `auth.json`에 액세스 토큰만 있어도 계정 ID를 토큰 안에서 꺼내 쓴다.
 
 ## 1.0.0에서 바뀐 것
 
@@ -50,25 +57,27 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
    {
      "providers": { "chatgpt": { "type": "chatgpt", "auth": "borrow-codex", "defaultEffort": "high" } },
      "direct": [{ "prefix": "gpt-", "provider": "chatgpt" }],
-     "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6-astra" },
+     "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6-astra", "astra2": "gpt-6.2-astra" },
      "cli": {
        "extraModels": [
          { "model": "gpt-daybreak-blue", "name": "Daybreak Blue", "contextWindow": 533000 },
-         { "model": "gpt-6-astra", "name": "ASTRA", "contextWindow": 893000 }
+         { "model": "gpt-6-astra", "name": "ASTRA", "contextWindow": 893000 },
+         { "model": "gpt-6.2-astra", "name": "ASTRA2", "contextWindow": 893000 }
        ]
      }
    }
    ```
 
    `providers.chatgpt.models`에는 아무것도 적지 않는다. 모델을 적으면 라우터가 적힌 모델마다 에이전트 파일을 만들어 Agent 목록에 잡모델이 줄줄이 뜬다.
-3. **최신 [Releases](../../releases)에서 `gpt-build-harness-1.0.0.zip`을 받아 `install/install-claude-code.ps1`을 실행한다.** 스킬은 `~/.claude/skills/gpt-build-harness/`에, 워커 정의는 `~/.claude/agents/`에, 위임 방침은 `~/.claude/rules/gpt-workers.md`에 놓는다. 같은 이름의 파일이 있으면 `.bak-<시각>`으로 옮겨 둔 뒤 덮어쓴다.
+3. **최신 [Releases](../../releases)에서 `gpt-build-harness-1.1.0.zip`을 받아 `install/install-claude-code.ps1`을 실행한다.** 스킬은 `~/.claude/skills/gpt-build-harness/`에, 워커 정의는 `~/.claude/agents/`에, 위임 방침은 `~/.claude/rules/gpt-workers.md`에 놓는다. 같은 이름의 파일이 있으면 `.bak-<시각>`으로 옮겨 둔 뒤 덮어쓴다.
 4. **`~/.claude/settings.json`에 모델을 노출한다.** 스크립트가 끝에 아래 조각을 출력한다. `availableModels`에는 실제로 쓰는 `@effort` 형태를 빠짐없이 적어야 한다. 빠진 형태는 경고 없이 Claude 모델로 바뀌어 나간다.
 
    ```json
    "availableModels": [
      "opus", "sonnet", "haiku",
      "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@max",
-     "gpt-6-astra", "gpt-6-astra@high", "gpt-6-astra@xhigh", "gpt-6-astra@max"
+     "gpt-6-astra", "gpt-6-astra@high", "gpt-6-astra@xhigh", "gpt-6-astra@max",
+     "gpt-6.2-astra", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max"
    ],
    "modelPicker": {
      "options": [
@@ -81,6 +90,7 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 5. 새 세션을 연다. 에이전트 정의는 세션을 시작할 때 한 번만 읽힌다.
 
 - **Claude 앱(claude.ai)**: zip 안의 `install/claude-app-skill.zip`을 claude.ai의 스킬 업로드에 넣는다. 방법론 문서만 들어 있다.
+- **웹(claude.ai/code)의 클라우드 환경**: 환경 설정에서 네트워크 비밀값을 하나 만드십시오. 호스트는 `chatgpt.com`, 헤더는 `Authorization`, 접두사는 `Bearer`이고, 값은 Codex나 ChatGPT 데스크톱 앱에 로그인한 PC의 `~/.codex/auth.json`에 있는 `tokens.access_token`입니다. 그리고 환경의 설치 스크립트에 `curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash` 한 줄을 넣으십시오. 세션에서는 `gpt-check`가 토큰을 확인하고, `gpt-agent -m daybreak|astra|astra2 작업서.md`가 워커를 부릅니다. 토큰은 열흘 뒤 만료되니 그때 비밀값만 새 토큰으로 바꾸십시오. 자세한 것은 [cloud.md](references/cloud.md)에 있습니다.
 - **Codex에는 설치하지 않는다.** Codex 위의 GPT가 지침 맨 위에서 'GPT를 잡부로 부리는 하네스'를 읽으면 자기 자신을 부리려 드는 혼란이 생긴다.
 
 ## 어디서 왔나

@@ -26,7 +26,7 @@ A marker on the first line of a brief overrides model and effort for that call o
 [[gpt: <model>@<effort>]]
 ```
 
-Short names come from `aliases` in the config: `daybreak` and `astra`.
+Short names come from `aliases` in the config: `daybreak`, `astra` and `astra2`.
 
 ## Making a model selectable
 

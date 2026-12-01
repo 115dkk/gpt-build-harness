@@ -1,0 +1,4 @@
+cloud/gpt-agent text eol=lf
+cloud/gpt-check text eol=lf
+cloud/setup.sh text eol=lf
+cloud/gpt-proxy.mjs text eol=lf
