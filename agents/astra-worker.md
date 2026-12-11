@@ -1,8 +1,8 @@
 ---
 name: astra-worker
 description: >-
-  The GPT labourer for the seams and the hard parts: ASTRA (gpt-6-astra,
-  OpenAI's GPT-6 Astra, released 2026-09-03) is the subagent's own LLM, so it
+  The GPT labourer for the seams and the hard parts: ASTRA (gpt-6.3-astra,
+  OpenAI's GPT-6.3 Astra, released 2026-12-11) is the subagent's own LLM, so it
   reads, edits, searches and runs commands itself. Same shape as
   `gpt-worker`, a different model and a different remit. Send it four kinds
   of work. Wiring the backend into the frontend: take Daybreak Blue's list of
@@ -18,9 +18,9 @@ description: >-
   main session, or an Agent call with model "opus"), which draws better and
   also raises a frontend from nothing.
   Claude still settles the design and the interfaces and passes the verdict
-  on the diff. Effort is high by default (gpt-6-astra@high in the
+  on the diff. Effort is high by default (gpt-6.3-astra@high in the
   frontmatter) and high is the sweet spot; the rungs above it are
-  gpt-6-astra@xhigh and gpt-6-astra@max, neither measured yet, so swap the
+  gpt-6.3-astra@xhigh and gpt-6.3-astra@max, neither measured yet, so swap the
   model deliberately rather than by habit. The 'ultra' effort cannot be used
   here: it is a Codex client mode, and the responses endpoint answers HTTP 400
   for it, so the router clamps it to max. Its context window is 1M and the
@@ -34,7 +34,7 @@ description: >-
   it. When a call fails with 429 usage_limit_reached the shared ChatGPT quota
   is spent; repeat the same call with model "opus", which overrides this
   file's model and keeps these instructions.
-model: gpt-6-astra@high
+model: gpt-6.3-astra@high
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
 ---
 

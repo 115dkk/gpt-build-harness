@@ -7,7 +7,10 @@ Everything here was stepped on. Items that only described the old relay, the old
 **The model slug is `gpt-daybreak-blue` (measured 2026-08-19).**
 Variants with a version prefix, `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak`, return HTTP 400. Only the bare slug returns 200.
 
-**ASTRA's slug is `gpt-6-astra`, and its `version` gate fires on a stale claim, not on silence.**
+**ASTRA's slug is `gpt-6.3-astra`. Upgrade Codex before treating a new slug as invalid.**
+On 2026-12-12, a live call with a ChatGPT login on Codex CLI 0.166.0 failed with `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`. A nonexistent slug gives the same message. The model answered after an upgrade to 0.177.1, the minimum OpenAI documents for this model with ChatGPT authentication. If you set `GPT_CODEX_VERSION` on the cloud proxy, use 0.177.1 or later.
+
+**The September 2026 slug and `version` tests used the previous ASTRA.**
 `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all return 400 (measured 2026-09-05). Separately, the backend answers `The 'gpt-6-astra' model requires a newer version of Codex` when the caller claims an old CLI version: 0.144.1 was refused, 0.153.4 accepted, which is why the old proxy sent `version: 0.153.4`. The router sends no `version` header at all, and that passes: measured 2026-09-18, a request with the router's exact header set reached the quota check. Sending nothing beats sending something stale, so do not reintroduce the header without re-measuring.
 
 **A 429 is how you validate a slug with no quota left.**
@@ -64,7 +67,7 @@ Measured 2026-09-18 by pointing `ANTHROPIC_BASE_URL` at a recorder and reading t
 `behavesAs: "claude-opus-5"` removed the "isn't described by this version's model catalog" paragraph; `claude-nonexistent-9` in the same place was dropped and the paragraph came back (measured 2026-09-18).
 
 **`[1m]` is stripped before both the allowlist check and the wire.**
-`--model 'gpt-6-astra@high[1m]'` puts `gpt-6-astra@high` on the wire and matches an allowlist entry that has no `[1m]` in it. It is a client-side way to tell Claude Code the window is 1M without touching the router or setting `CLAUDE_CODE_MAX_CONTEXT_TOKENS` for the whole machine. Which window wins when it is combined with `behavesAs` has not been measured.
+`--model 'gpt-6.3-astra@high[1m]'` puts `gpt-6.3-astra@high` on the wire and matches an allowlist entry that has no `[1m]` in it. It is a client-side way to tell Claude Code the window is 1M without touching the router or setting `CLAUDE_CODE_MAX_CONTEXT_TOKENS` for the whole machine. Which window wins when it is combined with `behavesAs` has not been measured.
 
 **A worker's self-report and its output are two different things (measured sample).**
 While verifying a mixed session, a worker wrote the correct result into the file ("ykseulb") and put a typo in its report sentence ("ykseulba"). Always judge by opening the output yourself. A chat report is never the gate.

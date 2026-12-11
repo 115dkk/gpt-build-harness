@@ -4,7 +4,7 @@
 
 백엔드 구현은 사용자가 따로 시키지 않아도 GPT 워커에게 맡기고, 화면은 Claude Opus 5.5가 만듭니다. 매번 위임하라고 지시하는 수고를 덜려는 방침이므로, 해당하는 작업이면 Claude가 알아서 위임하고 그 사실만 한 줄로 알립니다.
 
-일꾼은 셋입니다. 백엔드는 Daybreak Blue(`gpt-daybreak-blue`)가 맡습니다. 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 일, i18n 카탈로그, 감사는 ASTRA(`gpt-6-astra`)가 맡습니다. 화면은 Opus 5.5(`claude-opus-5-5`)가 맡습니다. GPT 두 모델의 effort는 high가 기본이자 제일 쓸 만한 값이고, xhigh와 max는 문제가 정말 어려울 때만 고르십시오. 그 밖에 ASTRA2(`gpt-6.2-astra`)가 있지만, 아래 'ASTRA2를 부르는 때'에 적은 두 경우에만 부르십시오.
+일꾼은 셋입니다. 백엔드는 Daybreak Blue(`gpt-daybreak-blue`)가 맡습니다. 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 일, i18n 카탈로그, 감사는 ASTRA(`gpt-6.3-astra`)가 맡습니다. 화면은 Opus 5.5(`claude-opus-5-5`)가 맡습니다. GPT 두 모델의 effort는 high가 기본이자 제일 쓸 만한 값이고, xhigh와 max는 문제가 정말 어려울 때만 고르십시오. 그 밖에 ASTRA2(`gpt-6.2-astra`)가 있지만, 아래 'ASTRA2를 부르는 때'에 적은 두 경우에만 부르십시오.
 
 ## 부르는 법
 

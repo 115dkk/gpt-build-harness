@@ -42,5 +42,5 @@ gpt-agent -m daybreak --bash brief.md   # 워커가 직접 검사를 실행하�
 - 먼저 `gpt-check`를 실행하십시오. `OK`가 나오면 인증 정보는 정상이며 문제는 다른 곳에 있습니다.
 - `gpt-check`나 워커가 401 `token_expired`를 반환하면 네트워크 시크릿을 갱신하십시오.
 - 프록시 로그는 `/tmp/gpt-proxy-8788.log`입니다. 요청마다 `req model=... effort=...` 한 줄을 남기고, 호출이 실패하면 업스트림의 상태를 기록합니다.
-- 400 응답에 모델 이름이 있으면 슬러그가 틀렸거나 백엔드가 더 최신인 Codex 버전 값을 요구하는 것입니다. 프록시는 `GPT_CODEX_VERSION`을 설정하지 않으면 버전 헤더를 보내지 않으며, 현재는 이렇게 보내면 통과합니다.
+- 백엔드의 400 응답에 모델 이름이 있으면 슬러그를 바꾸기 전에 Codex 버전부터 확인하십시오. 프록시는 기본적으로 `version` 헤더를 보내지 않습니다. ASTRA(`gpt-6.3-astra`)를 쓸 때 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
 - 쿼터 소진(429 `usage_limit_reached`) 시 `gpt-agent`는 Opus로 대체 실행하지 않습니다. 같은 작업서를 Claude 서브에이전트에게 주십시오.

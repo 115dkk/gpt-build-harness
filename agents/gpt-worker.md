@@ -17,7 +17,7 @@ description: >-
   instead, and i18n catalogues go to `astra-worker`.
   Delegating all backend coding and receiving a "list of things to wire into
   the frontend" is the boundary; the wiring itself may go to `astra-worker`
-  (ASTRA, gpt-6-astra), and Claude keeps the design direction and the verdict.
+  (ASTRA, gpt-6.3-astra), and Claude keeps the design direction and the verdict.
   When a call fails with 429 usage_limit_reached the shared ChatGPT quota is
   spent; repeat the same call with model "opus", which overrides this file's
   model and keeps these instructions.

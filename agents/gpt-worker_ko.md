@@ -15,7 +15,7 @@ description: >-
   메인 세션에서 그리거나 model 'opus'로 Agent를 호출하십시오.
   i18n 카탈로그는 `astra-worker`에게 맡기십시오.
   백엔드 코딩 전체를 위임하고 '프론트엔드에 연결할 목록'을 받는 데까지가
-  이 워커의 역할입니다. 연결 작업 자체는 `astra-worker`(ASTRA, gpt-6-astra)에게
+  이 워커의 역할입니다. 연결 작업 자체는 `astra-worker`(ASTRA, gpt-6.3-astra)에게
   맡겨도 됩니다. Claude는 설계 방향과 최종 판단을 담당합니다.
   호출이 429 usage_limit_reached로 실패하면 공유하는 ChatGPT 쿼터를 다 쓴 것입니다.
   같은 호출에 model 'opus'를 지정해 다시 실행하십시오.

@@ -2,7 +2,7 @@
 name: gpt-build-harness
 description: >-
   ChatGPT 구독 쿼터로 실행하는 GPT 잡부들의 운용 지침입니다. Daybreak Blue
-  (gpt-daybreak-blue)는 백엔드를 맡고, ASTRA(gpt-6-astra)는 백엔드와
+  (gpt-daybreak-blue)는 백엔드를 맡고, ASTRA(gpt-6.3-astra)는 백엔드와
   프론트엔드 연결, 여러 분야의 지식이 필요한 구현, i18n 카탈로그와 감사를 맡습니다.
   ASTRA2(gpt-6.2-astra)는 막다른 길(정석적인 해법을 다 써 봤는데도 풀리지 않아,
   상상하기 어려울 만큼 괴상하지만 실제로 통하는 해법이 필요할 때)과
@@ -34,12 +34,12 @@ GPT를 잡부로 붙여 구현과 검증을 맡기십시오. Claude는 아키텍
 **Daybreak Blue는 백엔드를 맡고, ASTRA는 연결 작업, 자료 확인, i18n 카탈로그와 감사를 맡습니다.** 둘 다 화면은 그리지 않습니다. 2026-09-25부터 화면은 Claude Opus 5.5의 일입니다. 이 둘 말고 부르는 GPT 모델은 ASTRA2뿐이고, 그마저 아래 두 경우에만 부릅니다. luna/sol/terra를 비롯한 나머지 5.x 계열은 호출 대상에서 제외했습니다.
 
 - **Daybreak Blue의 슬러그는 `gpt-daybreak-blue`이며 버전 접두사가 없습니다.** 2026-08-19에 codex responses 백엔드로 확인했습니다. `gpt-5.6-daybreak-blue`와 `gpt-5.6-daybreak`는 HTTP 400을, `gpt-daybreak-blue`만 200을 반환합니다. GPT-5.6 Sol의 튜닝판이며, 백엔드 작업에서는 구독 쿼터를 덜 쓰면서도 성능이 같아 계속 기본 모델로 씁니다.
-- **ASTRA의 슬러그는 `gpt-6-astra`입니다.** 2026-09-05에 실제 호출로 확인했습니다. 200을 반환하고 응답에도 `model: gpt-6-astra`를 적어 보내며, `gpt-6`, `gpt-astra`, `gpt-6-astra-latest`는 모두 HTTP 400을 반환합니다.
+- **ASTRA의 슬러그는 `gpt-6.3-astra`입니다.** 2026-12-12에 ChatGPT 계정으로 로그인한 Codex CLI 0.166.0에서 호출하자 `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`라는 오류가 났습니다. 없는 슬러그를 써도 같은 오류가 납니다. 0.177.1로 업데이트하자 모델이 답했습니다. OpenAI 문서에 따르면 ChatGPT 계정으로 이 모델을 쓰려면 Codex CLI 0.177.1 이상이 필요합니다. 새 모델의 슬러그가 틀렸다고 판단하기 전에 Codex부터 업데이트하십시오. 클라우드 프록시에서 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
 - **ASTRA2의 슬러그는 `gpt-6.2-astra`, effort는 `xhigh`입니다.** 2026-11-18에 등록했으며, 막다른 길(정석적인 해법을 다 써 봤는데도 풀리지 않아, 상상하기 어려울 만큼 괴상하지만 실제로 통하는 해법이 필요할 때)과 단 하나의 지표만 중요할 때(반드시 더 최적화해야 하는 상황처럼 속도, 메모리, 크기 같은 숫자 하나를 더 올려야 할 때)에만 부릅니다. 일반적인 작업에는 절대 부르지 마십시오(2026-11-30 현장 보고에 따른 2026-12-01 사용자 결정). 수치 목표와 평가 방법을 주면 사람보다 수치를 더 잘 개선하지만, 글은 앞뒤가 맞지 않습니다. 따라서 Claude가 보고를 읽고 다시 측정하며, 사용자는 ASTRA2와 직접 대화하지 않습니다. 정석에서 벗어난 시도를 하라고 명시하면 기발한 해법을 찾습니다. 작업서 작성법은 에이전트 파일 `astra2-worker.md`와 위임 방침에 있습니다.
 - **effort는 `high`가 기본이며 가장 쓸 만합니다.** `high`, `xhigh`, `max` 셋을 쓰고, `low`와 `medium`은 쓰지 않습니다. Daybreak의 `max`는 도저히 풀기 어려운 문제에만 씁니다. ASTRA는 high보다 높은 두 값도 허용하지만 **아직 측정하지 않았습니다.** 필요성을 판단해서 바꾸고 결과를 보고하십시오.
-- **`ultra`는 보낼 수 없습니다.** responses 엔드포인트는 두 모델 모두에서 HTTP 400을 반환하며 지원 값으로 none/minimal/low/medium/high/xhigh/max를 나열합니다(2026-09-05 실측). Ultra는 Codex 클라이언트의 모드입니다. Codex 앱과 CLI에서는 ASTRA에 선택할 수 있지만 여기서는 쓰지 못합니다. 라우터는 `ultra`를 그대로 보내지 않고 `max`로 바꿉니다.
+- **`ultra`는 보낼 수 없습니다.** 2026-09-05에 Daybreak와 이전 ASTRA로 확인했을 때 responses 엔드포인트는 둘 다 HTTP 400을 반환하고 지원 값으로 none/minimal/low/medium/high/xhigh/max를 나열했습니다. Ultra는 Codex 클라이언트의 모드입니다. Codex 앱과 CLI에서는 ASTRA에 선택할 수 있지만 여기서는 쓰지 못합니다. 라우터는 `ultra`를 그대로 보내지 않고 `max`로 바꿉니다.
 - **모델마다 컨텍스트 윈도우가 다르며, `contextWindow`는 압축을 시작하는 토큰 수가 아닙니다.** Claude Code는 `contextWindow - min(maxOutputTokens, 20000) - 13000`에서 압축합니다. 비율로 계산하지 않고 고정량을 남깁니다(2.1.258 바이너리에서 확인). `behavesAs`로 Opus의 출력 상한을 쓰면 남기는 양은 33,000으로 고정됩니다. 따라서 설정에는 압축을 시작할 토큰 수에 33,000을 더해 적습니다. Daybreak는 500k에서 압축하도록 533000, ASTRA는 860k에서 압축하도록 893000을 씁니다. 주의사항 문서를 참고하십시오.
-- **ASTRA는 `version`을 보내지 않을 때가 아니라 오래된 버전을 명시할 때 거부합니다.** 호출자가 오래된 CLI 버전을 보내면 백엔드는 `The 'gpt-6-astra' model requires a newer version of Codex`(HTTP 400)로 답합니다. 0.144.1은 거부했고 0.153.4는 허용했습니다(2026-09-05 실측). 라우터는 `version` 헤더를 아예 보내지 않으며, 이 요청은 통과합니다(2026-09-18 실측). 오래된 값을 적느니 보내지 않는 편이 안전합니다.
+- **이전 ASTRA로 2026년 9월에 확인한 내용입니다.** 2026-09-05에 `gpt-6-astra`를 호출하자 HTTP 200 응답에 `model: gpt-6-astra`가 있었습니다. `gpt-6`, `gpt-astra`, `gpt-6-astra-latest`는 모두 HTTP 400을 반환했습니다. 백엔드는 CLI 버전으로 0.144.1을 보내면 `The 'gpt-6-astra' model requires a newer version of Codex`(HTTP 400)로 거부했고 0.153.4는 허용했습니다. 2026-09-18에는 라우터가 `version` 헤더 없이 보낸 요청도 허용했습니다.
 
 ## 라우팅
 
@@ -49,7 +49,7 @@ GPT를 잡부로 붙여 구현과 검증을 맡기십시오. Claude는 아키텍
 [[gpt: <model>@<effort>]]
 ```
 
-설치 방법, 설정 파일, 라우팅 실패 시 대처법은 `references/routing.md`에 있습니다.
+ASTRA를 바꾸려면 `config.json`에서 `aliases.astra`와 `cli.extraModels`의 ASTRA 항목을 바꾸십시오. `providers.chatgpt.models`에도 ASTRA를 등록했다면 그 항목도 바꾸십시오. ClaudeRipple은 설정을 다시 읽고 모델별 에이전트 파일을 다시 만듭니다. 직접 작성한 `astra-worker.md`의 `model:`은 별도로 `gpt-6.3-astra@high`로 바꾸고 `availableModels`에 새 모델 ID를 등록한 뒤 Claude Code에서 새 세션을 시작하십시오. 설치 방법과 호출 실패 시 대처법은 `references/routing.md`에 있습니다.
 
 Opus 5.5는 별도의 에이전트 정의가 필요 없습니다. Agent 도구의 `model` 인자에 `"opus"`를 쓰면 최신 Opus를 따릅니다. 2026-09-25 실측에서는 `claude-opus-5-5`로 요청을 보냈습니다. 메인 세션이 직접 그리지 않을 화면은 `Agent(subagent_type: "general-purpose", model: "opus")`로 맡기십시오. 이 인자는 에이전트 파일의 `model:`보다 우선하므로, 아래 쿼터 소진 시 대체 호출에도 씁니다.
 
@@ -57,7 +57,7 @@ Opus 5.5는 별도의 에이전트 정의가 필요 없습니다. Agent 도구�
 
 ## 쿼터를 다 썼을 때
 
-GPT 모델은 모두 같은 ChatGPT 구독 쿼터를 씁니다. 어느 모델에서든 429 `usage_limit_reached`가 오면 모두 쿼터를 다 쓴 것입니다. 2026-09-18에 같은 인증 정보로 두 슬러그를 1분 안에 호출하자 둘 다 429를 반환했습니다. Agent 결과와 `clauderipple logs`에서 이 실패를 확인할 수 있습니다.
+GPT 모델은 모두 같은 ChatGPT 구독 쿼터를 씁니다. 어느 모델에서든 429 `usage_limit_reached`가 오면 모두 쿼터를 다 쓴 것입니다. 2026-09-18에 같은 인증 정보로 Daybreak와 이전 ASTRA를 1분 안에 호출하자 둘 다 429를 반환했습니다. Agent 결과와 `clauderipple logs`에서 이 실패를 확인할 수 있습니다.
 
 쿼터가 회복되기를 기다리지 마십시오. 같은 워커와 같은 작업서로 다시 호출하되 `model: "opus"`를 추가하십시오. 워커의 지침은 유지하고 모델만 바꾸십시오. 2026-09-25 실측에서 이렇게 호출한 `gpt-worker`는 `claude-opus-5-5`로 응답했습니다. 그 전에 작업서 첫 줄의 모델 표식을 제거하십시오. 라우터는 어떤 모델에든 표식을 적용하므로, 표식이 남아 있으면 대체 호출도 쿼터가 소진된 GPT로 보냅니다.
 

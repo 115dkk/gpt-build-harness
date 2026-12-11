@@ -4,7 +4,7 @@
 #   gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t TOOLS] [--bash] [-C DIR] BRIEF [-- CLAUDE_ARGS...]
 #
 #   BRIEF   a file holding the task brief, or - to read it from stdin
-#   -m      daybreak (gpt-daybreak-blue, default), astra (gpt-6-astra), astra2 (gpt-6.2-astra)
+#   -m      daybreak (gpt-daybreak-blue, default), astra (gpt-6.3-astra), astra2 (gpt-6.2-astra)
 #   -e      effort; default high, and xhigh for astra2
 #   -t      allowed tools (default Read,Edit,Write,Grep,Glob,WebSearch,WebFetch);
 #           GPT_AGENT_EXTRA_TOOLS (comma-separated) is appended
@@ -47,7 +47,7 @@ brief="$1"; shift
 # Claude Code knows none of these slugs, so the window is pinned here.
 case "$model" in
   daybreak) slug=gpt-daybreak-blue; effort="${effort:-high}";  window=500000; ctx= ;;
-  astra)    slug=gpt-6-astra;       effort="${effort:-high}";  window=860000; ctx=1000000 ;;
+  astra)    slug=gpt-6.3-astra;     effort="${effort:-high}";  window=860000; ctx=1000000 ;;
   astra2)   slug=gpt-6.2-astra;     effort="${effort:-xhigh}"; window=860000; ctx=1000000 ;;
   *) echo "gpt-agent: -m takes daybreak, astra or astra2" >&2; exit 2 ;;
 esac

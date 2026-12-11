@@ -9,9 +9,11 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 | 일꾼 | 모델 | 맡는 일 | 부르는 법 |
 |---|---|---|---|
 | Daybreak Blue | `gpt-daybreak-blue` | 화면과 무관한 구현(서비스, 네이티브 코드, 스크립트, 빌드와 테스트 보조 코드)과 그 단위 테스트 | `Agent(gpt-worker)` |
-| ASTRA | `gpt-6-astra` | 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
+| ASTRA | `gpt-6.3-astra` | 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
 | ASTRA2 | `gpt-6.2-astra` | 막다른 길에서 괴상하지만 통하는 해법을 찾는 일, 속도나 메모리처럼 숫자 하나만 중요한 최적화. 평범한 작업에는 부르지 않는다 | `Agent(astra2-worker)` |
 | Opus 5.5 | `claude-opus-5-5` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
+
+ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습니다. 여러 해법을 시험하며 목표로 정한 수치를 개선하는 일은 계속 ASTRA2가 맡도록 6.2를 유지했습니다.
 
 방법론은 [SKILL.md](SKILL.md)와 [references/](references/)에, 누구에게 무엇을 맡기는지는 [rules/gpt-workers.md](rules/gpt-workers.md)에 있다. 한국어로 읽으려면 각 문서의 `_ko` 짝을 본다.
 
@@ -47,7 +49,7 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
 
 **모델이 읽는 문서는 영어가 정본이다.** 스킬 문서와 에이전트 정의, 위임 방침은 세션마다 모델의 맥락에 올라가는데, 한국어는 같은 내용에 토큰이 훨씬 많이 든다. 그래서 설치되는 `SKILL.md`, `references/*.md`, `agents/*.md`, `rules/gpt-workers.md`는 영어로 둔다.
 
-한국어 역본(`*_ko.md`)은 사람이 읽으라고 저장소에 나란히 남기고, 설치에는 넣지 않는다. 이 README는 사람이 읽는 문서라 한국어가 정본이다. `references/legacy/`는 폐기한 구판 기록이라 손대지 않는다.
+한국어 역본(`*_ko.md`)은 사람이 읽으라고 저장소에 나란히 남기고, 설치에는 넣지 않는다. 이 README는 사람이 읽는 문서라 한국어가 정본이다. `references/legacy/`에는 구판 기록을 보존하되 호출 예시에는 현재 ASTRA의 슬러그를 씁니다.
 
 ## 설치
 
@@ -58,18 +60,18 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
    {
      "providers": { "chatgpt": { "type": "chatgpt", "auth": "borrow-codex", "defaultEffort": "high" } },
      "direct": [{ "prefix": "gpt-", "provider": "chatgpt" }],
-     "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6-astra", "astra2": "gpt-6.2-astra" },
+     "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6.3-astra", "astra2": "gpt-6.2-astra" },
      "cli": {
        "extraModels": [
          { "model": "gpt-daybreak-blue", "name": "Daybreak Blue", "contextWindow": 533000 },
-         { "model": "gpt-6-astra", "name": "ASTRA", "contextWindow": 893000 },
+         { "model": "gpt-6.3-astra", "name": "ASTRA", "contextWindow": 893000 },
          { "model": "gpt-6.2-astra", "name": "ASTRA2", "contextWindow": 893000 }
        ]
      }
    }
    ```
 
-   `providers.chatgpt.models`에는 아무것도 적지 않는다. 모델을 적으면 라우터가 적힌 모델마다 에이전트 파일을 만들어 Agent 목록에 잡모델이 줄줄이 뜬다.
+   위 예시처럼 `direct`로 `gpt-` 접두사를 지정하면 `providers.chatgpt.models`는 비워 둬도 됩니다. 이미 이 목록에 ASTRA를 등록했다면 해당 항목과 `aliases.astra`, `cli.extraModels`의 ASTRA 항목을 모두 `gpt-6.3-astra`로 바꾸십시오. ClaudeRipple은 `config.json`을 저장하면 설정을 다시 읽고 등록한 모델별로 에이전트 파일을 다시 만듭니다. 직접 작성한 `astra-worker.md`는 덮어쓰지 않으므로 파일 맨 위의 `model:`도 `gpt-6.3-astra@high`로 바꾸십시오.
 3. **최신 [Releases](../../releases)에서 `gpt-build-harness-1.1.0.zip`을 받아 `install/install-claude-code.ps1`을 실행한다.** 스킬은 `~/.claude/skills/gpt-build-harness/`에, 워커 정의는 `~/.claude/agents/`에, 위임 방침은 `~/.claude/rules/gpt-workers.md`에 놓는다. 같은 이름의 파일이 있으면 `.bak-<시각>`으로 옮겨 둔 뒤 덮어쓴다.
 4. **`~/.claude/settings.json`에 모델을 노출한다.** 스크립트가 끝에 아래 조각을 출력한다. `availableModels`에는 실제로 쓰는 `@effort` 형태를 빠짐없이 적어야 한다. 빠진 형태는 경고 없이 Claude 모델로 바뀌어 나간다.
 
@@ -77,13 +79,13 @@ OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡�
    "availableModels": [
      "opus", "sonnet", "haiku",
      "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@max",
-     "gpt-6-astra", "gpt-6-astra@high", "gpt-6-astra@xhigh", "gpt-6-astra@max",
+     "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
      "gpt-6.2-astra", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max"
    ],
    "modelPicker": {
      "options": [
        { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue · high", "behavesAs": "claude-opus-5" },
-       { "model": "gpt-6-astra@high", "label": "ASTRA · high", "behavesAs": "claude-opus-5" }
+       { "model": "gpt-6.3-astra@high", "label": "ASTRA · high", "behavesAs": "claude-opus-5" }
      ]
    }
    ```

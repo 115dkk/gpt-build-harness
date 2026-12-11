@@ -59,13 +59,13 @@ Write-Host @'
   "availableModels": [
     "opus", "sonnet", "haiku",
     "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@max",
-    "gpt-6-astra", "gpt-6-astra@high", "gpt-6-astra@xhigh", "gpt-6-astra@max",
+    "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
     "gpt-6.2-astra", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max"
   ],
   "modelPicker": {
     "options": [
       { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" },
-      { "model": "gpt-6-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" }
+      { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" }
     ]
   }
 '@

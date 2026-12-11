@@ -9,7 +9,10 @@
 **모델 슬러그는 `gpt-daybreak-blue`입니다(2026-08-19 실측).**
 버전 접두사가 있는 `gpt-5.6-daybreak-blue`와 `gpt-5.6-daybreak`는 HTTP 400을 반환합니다. 접두사가 없는 슬러그만 200을 반환합니다.
 
-**ASTRA의 슬러그는 `gpt-6-astra`입니다. `version`을 보내지 않으면 통과하지만 오래된 값을 보내면 거부합니다.**
+**ASTRA의 슬러그는 `gpt-6.3-astra`입니다. 새 모델의 슬러그가 틀렸다고 판단하기 전에 Codex부터 업데이트하십시오.**
+2026-12-12에 ChatGPT 계정으로 로그인한 Codex CLI 0.166.0에서 호출하자 `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`라는 오류가 났습니다. 없는 슬러그를 써도 같은 오류가 납니다. 0.177.1로 업데이트하자 모델이 답했습니다. OpenAI 문서에 따르면 ChatGPT 계정으로 이 모델을 쓰려면 Codex CLI 0.177.1 이상이 필요합니다. 클라우드 프록시에서 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
+
+**2026년 9월에는 이전 ASTRA로 슬러그와 `version` 헤더를 확인했습니다.**
 `gpt-6`, `gpt-astra`, `gpt-6-astra-latest`는 모두 400을 반환합니다(2026-09-05 실측). 이와 별도로 호출자가 오래된 CLI 버전을 명시하면 백엔드는 `The 'gpt-6-astra' model requires a newer version of Codex`로 답합니다. 0.144.1은 거부하고 0.153.4는 허용했으므로 예전 프록시는 `version: 0.153.4`를 보냈습니다. 라우터는 `version` 헤더를 아예 보내지 않으며 이 요청은 통과합니다. 2026-09-18에 라우터와 정확히 같은 헤더로 요청해 쿼터 검사까지 진행하는 것을 확인했습니다. 오래된 값을 보내느니 생략하는 편이 낫습니다. 다시 측정하지 않고 헤더를 추가하지 마십시오.
 
 **쿼터가 없어도 429로 슬러그를 검증할 수 있습니다.**
@@ -66,7 +69,7 @@ Anthropic의 `web_search` 같은 도구는 이를 받은 모델이 직접 실행
 `behavesAs: "claude-opus-5"`를 쓰자 `isn't described by this version's model catalog` 문단이 사라졌습니다. 같은 항목에 `claude-nonexistent-9`를 지정하자 그 값을 무시했고 문단이 다시 나타났습니다(2026-09-18 실측).
 
 **`[1m]`은 허용 목록 검사와 요청 전송 전에 제거합니다.**
-`--model 'gpt-6-astra@high[1m]'`로 호출하면 `gpt-6-astra@high`를 전송하며, `[1m]`이 없는 허용 목록 항목과 일치합니다. 라우터를 바꾸거나 컴퓨터 전체에 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`를 설정하지 않고도, 클라이언트에서 Claude Code에 윈도우가 1M임을 알리는 방법입니다. `behavesAs`와 함께 쓰면 어느 윈도우가 우선하는지는 측정하지 않았습니다.
+`--model 'gpt-6.3-astra@high[1m]'`로 호출하면 `gpt-6.3-astra@high`를 전송하며, `[1m]`이 없는 허용 목록 항목과 일치합니다. 라우터를 바꾸거나 컴퓨터 전체에 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`를 설정하지 않고도, 클라이언트에서 Claude Code에 윈도우가 1M임을 알리는 방법입니다. `behavesAs`와 함께 쓰면 어느 윈도우가 우선하는지는 측정하지 않았습니다.
 
 **워커의 자기 보고와 결과물은 별개입니다(실측 사례).**
 혼합 세션을 검증할 때 워커는 파일에 올바른 결과(`ykseulb`)를 쓰고 보고 문장에는 오탈자(`ykseulba`)를 냈습니다. 항상 결과물을 직접 열어 판단하십시오. 채팅 보고만으로 검증을 대신하지 마십시오.

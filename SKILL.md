@@ -3,7 +3,7 @@ name: gpt-build-harness
 description: >-
   Operating manual for the GPT labourers that run on the ChatGPT
   subscription quota: Daybreak Blue (gpt-daybreak-blue) for backend work,
-  ASTRA (gpt-6-astra) for wiring backend to frontend, knowledge-heavy
+  ASTRA (gpt-6.3-astra) for wiring backend to frontend, knowledge-heavy
   implementation, i18n catalogues and audits, and ASTRA2 (gpt-6.2-astra) only
   for dead ends and single-metric optimisation. Screens are not GPT work: Claude Opus 5.5 draws
   them, and Opus 5.5 also stands in for the GPT workers when the quota is
@@ -30,12 +30,12 @@ Instead of burning Claude on the whole build, attach GPT as a labourer: delegate
 **Daybreak Blue is the backend labourer; ASTRA wires, looks things up, writes the i18n catalogues and audits.** Neither draws: since 2026-09-25 screens are Claude Opus 5.5's work. The only other GPT model called is ASTRA2, and only in the two cases below; luna/sol/terra and the rest of the 5.x line are discarded as targets.
 
 - **Daybreak Blue, slug `gpt-daybreak-blue`**, with no version prefix. Confirmed against the codex responses backend on 2026-08-19: `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak` return HTTP 400, and only `gpt-daybreak-blue` returns 200. It is the tuning of GPT-5.6 Sol, and it stays the default for backend labour because it is cheaper on the subscription quota and just as good at it.
-- **ASTRA, slug `gpt-6-astra`.** Verified live on 2026-09-05: it returns 200 and echoes `model: gpt-6-astra`, while `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all return HTTP 400.
+- **ASTRA, slug `gpt-6.3-astra`.** In a live test on 2026-12-12 with a ChatGPT login, Codex CLI 0.166.0 returned `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`, the same error as for a nonexistent slug. The model answered after an upgrade to 0.177.1, the minimum OpenAI documents for this model with ChatGPT authentication. Upgrade Codex before ruling out a new slug. If you set `GPT_CODEX_VERSION` on the cloud proxy, use 0.177.1 or later.
 - **ASTRA2, slug `gpt-6.2-astra`, effort `xhigh`.** Registered 2026-11-18 and called only for a dead end that needs an outlandish fix or for pushing one measurable number further; never for ordinary work (user decision 2026-12-01, on a field report of 2026-11-30). Given a numeric goal and a way to score it, it climbs better than a person does, but its prose is incoherent, so Claude reads and re-measures its report and the user never talks to it. Told outright to try unorthodox things, it finds clever fixes. How to brief it is in the agent file `astra2-worker.md` and in the policy.
 - **Effort: `high` by default, and high is the sweet spot.** Three rungs are used, `high`, `xhigh` and `max`; `low` and `medium` never are. On Daybreak, `max` stays reserved for hopelessly hard problems. On ASTRA the two rungs above high are open but **unmeasured**, so climb them deliberately and report what you find.
-- **`ultra` is not sendable.** The responses endpoint answers HTTP 400 for it on both models, listing none/minimal/low/medium/high/xhigh/max (measured 2026-09-05). Ultra is a Codex client mode, so it is selectable for ASTRA in the Codex app and CLI but never here. The router clamps `ultra` to `max` rather than forwarding it.
+- **`ultra` is not sendable.** On 2026-09-05 the responses endpoint returned HTTP 400 for it on Daybreak and the previous ASTRA, listing none/minimal/low/medium/high/xhigh/max. Ultra is a Codex client mode, so it is selectable for ASTRA in the Codex app and CLI but never here. The router clamps `ultra` to `max` rather than forwarding it.
 - **Context windows differ, and `contextWindow` is not the compaction point.** Claude Code compacts at `contextWindow - min(maxOutputTokens, 20000) - 13000`, a fixed reserve rather than a fraction (read from the 2.1.258 binary). With `behavesAs` inheriting an Opus-sized output cap, the reserve is a flat 33,000. So the config carries the compaction target plus 33,000: Daybreak 533000 to compact at 500k, ASTRA 893000 to compact at 860k. See the pitfalls.
-- **ASTRA's `version` gate fires on a claimed-old version, not on an absent one.** The backend answers `The 'gpt-6-astra' model requires a newer version of Codex` (HTTP 400) when the caller claims an old CLI version: 0.144.1 was refused and 0.153.4 accepted (measured 2026-09-05). The router sends no `version` header at all, and that passes (measured 2026-09-18). Claiming nothing is safer than claiming something stale.
+- **Previous ASTRA, September 2026.** On 2026-09-05 `gpt-6-astra` returned 200 and echoed `model: gpt-6-astra`, while `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all returned HTTP 400. The backend rejected CLI version 0.144.1 with `The 'gpt-6-astra' model requires a newer version of Codex` (HTTP 400) and accepted 0.153.4. On 2026-09-18 it accepted the router's request without a `version` header.
 
 ## Routing
 
@@ -45,7 +45,7 @@ One router in front of everything, so one calling form. `Agent(gpt-worker)` is D
 [[gpt: <model>@<effort>]]
 ```
 
-The setup, the config file and what to do when a call does not route are in `references/routing.md`.
+To switch ASTRA, update `aliases.astra`, its `cli.extraModels` entry and any existing `providers.chatgpt.models` entry in `config.json`. ClaudeRipple reloads the file and regenerates its per-model agents. Update the hand-written `astra-worker.md` separately (`model: gpt-6.3-astra@high`), list the new ids in `availableModels` and start a new Claude Code session. See `references/routing.md` for setup and troubleshooting.
 
 Opus 5.5 needs no agent definition of its own. The Agent tool's `model` argument takes `"opus"`, which follows the newest Opus and went out as `claude-opus-5-5` when measured on 2026-09-25. For screens the main session should not draw itself, that is `Agent(subagent_type: "general-purpose", model: "opus")`. The argument also overrides an agent file's `model:` line, which is what the quota fallback below relies on.
 
@@ -53,7 +53,7 @@ Opus 5.5 needs no agent definition of its own. The Agent tool's `model` argument
 
 ## When the quota is spent
 
-All the GPT models draw on one ChatGPT subscription quota, so a 429 `usage_limit_reached` from any of them means all are out. Measured 2026-09-18: both slugs came back 429 within a minute on the same credentials. The failure shows in the Agent result and in `clauderipple logs`.
+All the GPT models draw on one ChatGPT subscription quota, so a 429 `usage_limit_reached` from any of them means all are out. On 2026-09-18 Daybreak and the previous ASTRA both returned 429 within a minute on the same credentials. The failure shows in the Agent result and in `clauderipple logs`.
 
 Do not wait for the quota to come back. Repeat the same call, same worker and same brief, with `model: "opus"` added. The worker's own instructions stay in force and only the model changes: measured 2026-09-25, `gpt-worker` called that way answered as `claude-opus-5-5`. Take any model marker off the brief's first line first: the router honours a marker on any model, so a brief that still carries one sends the stand-in straight back to the spent quota.
 

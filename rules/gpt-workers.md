@@ -2,7 +2,7 @@
 
 Backend implementation goes to the GPT workers without being asked; screens are drawn by Claude Opus 5.5. When a task fits, Claude delegates on its own and says so in one line, because being told to delegate every time is the chore this policy exists to remove.
 
-There are three workers. Daybreak Blue (`gpt-daybreak-blue`) takes the backend. ASTRA (`gpt-6-astra`) takes the seam between backend and frontend, work that needs more knowledge than plain backend, i18n catalogues, and audits. Opus 5.5 (`claude-opus-5-5`) takes the screens. For both GPT models, `high` effort is the default and the sweet spot; pick `xhigh` or `max` only when the problem is genuinely hard. There is also ASTRA2 (`gpt-6.2-astra`), called only in the two situations under "When to call ASTRA2".
+There are three workers. Daybreak Blue (`gpt-daybreak-blue`) takes the backend. ASTRA (`gpt-6.3-astra`) takes the seam between backend and frontend, work that needs more knowledge than plain backend, i18n catalogues, and audits. Opus 5.5 (`claude-opus-5-5`) takes the screens. For both GPT models, `high` effort is the default and the sweet spot; pick `xhigh` or `max` only when the problem is genuinely hard. There is also ASTRA2 (`gpt-6.2-astra`), called only in the two situations under "When to call ASTRA2".
 
 ## How to call them
 

@@ -40,5 +40,5 @@ A `gpt-agent` child is a plain `claude -p`, so the instructions in the agent fil
 - Run `gpt-check` first. `OK` means the credential works and the problem is elsewhere.
 - 401 `token_expired` from `gpt-check` or a worker: refresh the network secret.
 - The proxy log is `/tmp/gpt-proxy-8788.log`: one `req model=... effort=...` line per request, and the upstream status when a call fails.
-- A 400 that names the model: the slug is wrong, or the backend wants a newer Codex version claim. The proxy sends no version header unless `GPT_CODEX_VERSION` is set, which is what passes today.
+- If an upstream 400 names the model, check the Codex version before changing the slug. The proxy sends no `version` header by default. If you set `GPT_CODEX_VERSION` for ASTRA (`gpt-6.3-astra`), use 0.177.1 or later.
 - A spent quota (429 `usage_limit_reached`) has no Opus fallback through `gpt-agent`: give the same brief to a Claude subagent instead.

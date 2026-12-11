@@ -1,8 +1,8 @@
 ---
 name: astra-worker
 description: >-
-  시스템 간 연결과 어려운 구현을 맡는 GPT 잡부입니다. ASTRA(gpt-6-astra,
-  OpenAI가 2026-09-03에 공개한 GPT-6 Astra)가 서브에이전트 자체의 LLM이므로
+  시스템 간 연결과 어려운 구현을 맡는 GPT 잡부입니다. ASTRA(gpt-6.3-astra,
+  OpenAI가 2026-12-11에 공개한 GPT-6.3 Astra)가 서브에이전트 자체의 LLM이므로
   스스로 파일을 읽고 고치고 검색하고 명령을 실행합니다. `gpt-worker`와
   실행 방식은 같고 모델과 담당 업무는 다릅니다. 맡길 일은 네 종류입니다.
   백엔드와 프론트엔드 연결 작업에서는 Daybreak Blue가 정리한 엔드포인트,
@@ -17,8 +17,8 @@ description: >-
   메인 세션에서 그리거나 model 'opus'로 Agent를 호출하십시오.
   Opus 5.5가 더 잘 그리며 프론트엔드를 처음부터 만들 수도 있습니다.
   설계와 인터페이스는 계속 Claude가 확정하고 디프의 채택 여부도 판단합니다.
-  effort는 high가 기본이며(frontmatter의 gpt-6-astra@high) 가장 쓸 만합니다.
-  그보다 높은 값은 gpt-6-astra@xhigh와 gpt-6-astra@max이며 둘 다 아직
+  effort는 high가 기본이며(frontmatter의 gpt-6.3-astra@high) 가장 쓸 만합니다.
+  그보다 높은 값은 gpt-6.3-astra@xhigh와 gpt-6.3-astra@max이며 둘 다 아직
   측정하지 않았습니다. 따라서 습관적으로 model을 바꾸지 말고 필요성을 판단하십시오.
   'ultra' effort는 여기서 쓸 수 없습니다. Codex 클라이언트의 모드이며
   responses 엔드포인트가 HTTP 400을 반환하므로 라우터는 max로 바꿉니다.
@@ -32,7 +32,7 @@ description: >-
   똑같이 잘합니다. 호출이 429 usage_limit_reached로 실패하면 공유하는
   ChatGPT 쿼터를 다 쓴 것입니다. 같은 호출에 model 'opus'를 지정해 다시
   실행하십시오. 이 파일의 model보다 우선하며 지침은 그대로 유지합니다.
-model: gpt-6-astra@high
+model: gpt-6.3-astra@high
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
 ---
 
