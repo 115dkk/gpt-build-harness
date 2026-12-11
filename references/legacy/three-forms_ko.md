@@ -1,6 +1,6 @@
 # GPT 잡부의 네 형태
 
-어느 형태를 쓸지는 두 가지가 정한다. **GPT가 도구를 직접 쥐어야 하는 일인가**, 그리고 **지금 세션이 프록시 base_url을 쓰는가**. 어느 형태든 부르는 모델은 둘 중 하나다. 백엔드 노동은 Daybreak Blue(`gpt-daybreak-blue`), 그림과 i18n 카탈로그와 Daybreak가 막히는 문제는 ASTRA(`gpt-6-astra`)가 맡는다.
+어느 형태를 쓸지 정하려면 **GPT가 직접 도구를 써야 하는지**, **지금 세션이 프록시의 base_url을 쓰는지** 확인하십시오. 어느 형태든 부르는 모델은 둘 중 하나입니다. 백엔드는 Daybreak Blue(`gpt-daybreak-blue`)가 맡고, 화면과 i18n 카탈로그, Daybreak가 풀지 못한 문제는 ASTRA(`gpt-6.3-astra`)가 맡습니다.
 
 | 형태 | 도구 | 어디서 되나 | 손은 누구 | 언제 |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ haiku 껍데기 없이, **어느 세션에서든** 도구를 쥔 Daybreak를 부
 
 ```powershell
 & "$env:USERPROFILE\.claude\tools\gpt-agent.ps1" -Task "<자기완결 과제, 절대경로 사용>"
-& ... -Model astra        # ASTRA(gpt-6-astra): 그림, i18n, 가장 어려운 백엔드
+& ... -Model astra        # ASTRA(gpt-6.3-astra): 그림, i18n, 가장 어려운 백엔드
 & ... -Effort xhigh        # ASTRA의 아직 측정되지 않은 중간 단
 & ... -Effort max          # 절망적으로 어려운 문제만
 & ... -AllowBash           # Bash 도구 허용 (무감독 셸, 의식적으로 옵트인)
@@ -40,7 +40,7 @@ haiku 껍데기 없이, **어느 세션에서든** 도구를 쥔 Daybreak를 부
 
 ## 3. 워커 서브에이전트 (Daybreak는 `gpt-worker`, ASTRA는 `astra-worker`)
 
-GPT 자체가 서브에이전트의 LLM이라 파일 읽기·편집·명령 실행을 직접 한다. `ANTHROPIC_BASE_URL`이 `gpt-proxy.mjs`를 가리키는 세션에서만 작동한다. 일반 세션에서 부르면 `gpt-daybreak-blue-*`나 `gpt-6-astra-*`가 진짜 Anthropic으로 가 즉시 죽는다(실측: "model may not exist" API 오류). 그럴 땐 형태 2를 쓴다.
+서브에이전트는 GPT로 실행하므로 GPT가 직접 파일을 읽고 수정하며 명령을 실행합니다. `ANTHROPIC_BASE_URL`이 `gpt-proxy.mjs`를 가리키는 세션에서만 작동합니다. 일반 세션에서 부르면 `gpt-daybreak-blue-*`나 `gpt-6.3-astra-*` 요청을 Anthropic에 직접 보내므로 실패합니다. 이전 ASTRA로 확인했을 때는 `model may not exist`라는 API 오류가 났습니다. 이때는 형태 2를 쓰십시오.
 
 두 서브에이전트는 모양이 같고 모델과 경계만 다르다. `gpt-worker`는 백엔드 잡부, `astra-worker`는 화면과 i18n 카탈로그를 맡는 쪽이다.
 
@@ -72,7 +72,7 @@ ANTHROPIC_BASE_URL is set and does not point at api.anthropic.com ...
 
 ## 모델 이름과 두 문법
 
-모델은 Daybreak Blue(`gpt-daybreak-blue`)와 ASTRA(`gpt-6-astra`) 둘이고, effort는 `high`(기본이자 스윗스팟), `xhigh`, `max` 세 단을 연다. Daybreak에서 `max`는 절망적으로 어려운 문제 전용이고, ASTRA는 high 위의 두 단이 열려 있으나 아직 측정하지 않았다. 그런데 **형태마다 지정 문법이 다르다.** 섞어 쓰면 조용히 기본값으로 떨어지거나 404가 난다.
+구판의 모델은 Daybreak Blue(`gpt-daybreak-blue`)와 ASTRA(`gpt-6.3-astra`) 둘입니다. effort는 `high`, `xhigh`, `max` 중에서 고르십시오. 기본값인 `high`가 가장 쓸 만합니다. Daybreak에서는 풀기 어려운 문제에만 `max`를 쓰십시오. ASTRA에서는 `xhigh`와 `max` 모두 아직 측정하지 않았습니다. **호출 형태마다 모델을 지정하는 문법이 다릅니다.** 섞어 쓰면 경고 없이 기본값으로 실행하거나 404 오류가 납니다.
 
 **릴레이**는 프롬프트 첫 줄에 지시 줄로 준다. 모델 이름에 effort를 붙이지 않는다.
 
@@ -81,16 +81,16 @@ GPT-MODEL: gpt-daybreak-blue
 GPT-EFFORT: high
 ```
 
-생략하면 릴레이 기본값이 그대로 daybreak-blue/high라 방침과 일치한다. 화면이나 디자인, i18n 카탈로그에 대한 소견이 필요하면 `GPT-MODEL: gpt-6-astra`로 준다.
+두 줄을 생략하면 릴레이는 방침에 따라 기본값인 daybreak-blue/high를 씁니다. 화면이나 디자인, i18n 카탈로그에 대한 의견이 필요하면 `GPT-MODEL: gpt-6.3-astra`를 지정하십시오.
 
 **직접 워커·워커·메인**은 모델 이름 하나에 effort를 접미사로 붙인다.
 
 ```
 gpt-daybreak-blue-<effort>      예: gpt-daybreak-blue-high, gpt-daybreak-blue-max
-gpt-6-astra-<effort>            예: gpt-6-astra-high, gpt-6-astra-max
+gpt-6.3-astra-<effort>          예: gpt-6.3-astra-high, gpt-6.3-astra-max
 ```
 
-`gpt-worker`와 `astra-worker`의 frontmatter `model:`, 런처와 `gpt-agent.ps1`이 세팅하는 `ANTHROPIC_MODEL`이 이 형태다(직접 워커는 `-Model daybreak|astra`와 `-Effort high|xhigh|max`로 받아 슬러그를 만든다). 접미사를 빼면 프록시가 환경변수 `GPT_EFFORT`(기본 high)를 쓴다. 엔드포인트는 두 모델 모두 `ultra`를 HTTP 400으로 거절한다(ultra는 effort 값이 아니라 Codex 클라이언트 쪽 모드다). ASTRA는 프록시가 낡은 codex 버전을 적어 보내면 아예 답하지 않으므로 `GPT_CODEX_VERSION`을 최신으로 둔다.
+구판에서는 `gpt-worker`와 `astra-worker`의 `model:`에 이 형식을 씁니다. 런처와 `gpt-agent.ps1`도 `ANTHROPIC_MODEL`에 같은 형식으로 적습니다(직접 워커는 `-Model daybreak|astra`와 `-Effort high|xhigh|max`를 받아 슬러그를 만듭니다). 접미사를 빼면 프록시는 환경 변수 `GPT_EFFORT`의 값(기본값 `high`)을 씁니다. `ultra`는 effort 값이 아닌 Codex 클라이언트의 모드라 두 모델 모두 HTTP 400으로 거절합니다. ASTRA를 쓸 때 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
 
 **메인 모델은 `/model`로 바꿀 수 없다.** 모델을 고르는 일이 아니라 엔드포인트를 갈아끼우는 일이기 때문이다. 런처는 `ANTHROPIC_BASE_URL`을 프록시로 돌린 뒤 `claude`를 띄우고, 그 값은 프로세스 시작 시점에 정해진다. 이미 돌고 있는 일반 세션에서 `/model gpt-daybreak-blue-high`를 쳐도 요청이 진짜 Anthropic으로 가 404가 난다. GPT를 메인으로 쓰려면 런처로 **새 세션**을 띄운다.
 

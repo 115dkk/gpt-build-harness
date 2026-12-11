@@ -2,9 +2,9 @@
 name: gpt-worker
 description: >-
   Daybreak Blue(gpt-daybreak-blue, GPT-5.6 Sol의 새 튜닝판)가 직접 도구를 쓰는
-  백엔드 잡부 서브에이전트입니다. 조언만 하는 오라클이 아니라, 스스로 파일을 읽고
-  고치고 검색하고 명령을 실행해 구현하는 실무자입니다. 호출하는 모델은
-  Daybreak Blue 하나뿐입니다. 성능이 가장 좋고 구독 쿼터 대비 효율도 월등합니다.
+  예비 백엔드 워커입니다. ASTRA가 작업 내용을 이유로 거절하거나 같은 작업서로
+  두 번 실패했을 때만 그 작업서를 Daybreak에게 넘기십시오. ASTRA가 구현한
+  백엔드에 대해 다른 의견이 필요할 때는 검토만 맡기십시오.
   effort는 high가 기본입니다(frontmatter의 gpt-daybreak-blue@high).
   도저히 풀기 어려운 문제에서만 gpt-daybreak-blue@max로 바꾸며,
   다른 effort는 쓰지 않습니다. Daybreak는 백엔드 구현과 감사를 아주 잘하지만
@@ -15,7 +15,7 @@ description: >-
   메인 세션에서 그리거나 model 'opus'로 Agent를 호출하십시오.
   i18n 카탈로그는 `astra-worker`에게 맡기십시오.
   백엔드 코딩 전체를 위임하고 '프론트엔드에 연결할 목록'을 받는 데까지가
-  이 워커의 역할입니다. 연결 작업 자체는 `astra-worker`(ASTRA, gpt-6-astra)에게
+  이 워커의 역할입니다. 연결 작업 자체는 `astra-worker`(ASTRA, gpt-6.3-astra)에게
   맡겨도 됩니다. Claude는 설계 방향과 최종 판단을 담당합니다.
   호출이 429 usage_limit_reached로 실패하면 공유하는 ChatGPT 쿼터를 다 쓴 것입니다.
   같은 호출에 model 'opus'를 지정해 다시 실행하십시오.

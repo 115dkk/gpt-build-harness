@@ -19,18 +19,15 @@
 //   gpt-daybreak-blue        -> daybreak blue, default effort (GPT_EFFORT env, else high)
 //   gpt-daybreak-blue-high   -> daybreak blue, high
 //   gpt-daybreak-blue-max    -> daybreak blue, max
-//   gpt-6-astra              -> ASTRA (GPT-6 Astra), default effort
-//   gpt-6-astra-high         -> ASTRA, high
-//   gpt-6-astra-max          -> ASTRA, max
-// House doctrine: two models. gpt-daybreak-blue (tuned GPT-5.6 Sol, slug
-// verified live 2026-08-19) is the backend labourer. gpt-6-astra (GPT-6 Astra,
-// slug verified live 2026-09-05 against this backend: gpt-6, gpt-astra and
-// gpt-6-astra-latest all return HTTP 400) is the one to call for frontend and
-// i18n work and for backend problems Daybreak stalls on. Effort is high by
-// default and max only for desperately hard problems; note that Astra rejects
-// 'ultra' (400) even though daybreak accepts it. Legacy slugs (gpt-5.6-luna|
-// sol|terra, gpt-5.5, gpt-5.4) still parse for plumbing compatibility but are
-// not to be used.
+//   gpt-6.3-astra            -> ASTRA (GPT-6.3 Astra), default effort
+//   gpt-6.3-astra-high       -> ASTRA, high
+//   gpt-6.3-astra-xhigh      -> ASTRA, xhigh
+//   gpt-6.3-astra-max        -> ASTRA, max
+// gpt-daybreak-blue (tuned GPT-5.6 Sol, slug verified live 2026-08-19) is the
+// backend labourer. gpt-6.3-astra handles wiring, i18n, audits and problems
+// Daybreak stalls on. Keep the previous ASTRA slug for older configurations.
+// On 2026-09-05 the previous model answered to gpt-6-astra; gpt-6, gpt-astra
+// and gpt-6-astra-latest all returned HTTP 400.
 //
 // Security: binds 127.0.0.1 only; forwards only to chatgpt.com; adds only the
 // subscription token from ~/.codex/auth.json. Dies with the process.
@@ -52,16 +49,15 @@ import crypto from 'node:crypto';
 const PORT = Number(process.env.GPT_PROXY_PORT ?? 8788);
 const UPSTREAM = 'https://chatgpt.com/backend-api/codex/responses';
 const AUTH_PATH = path.join(os.homedir(), '.codex', 'auth.json');
-// The backend gates new models on this header: gpt-6-astra returns HTTP 400
-// ("requires a newer version of Codex") when it claims an old CLI version, so
-// keep this at or above the installed codex CLI (measured 2026-09-05: 0.144.1
-// is refused for astra, 0.153.4 is accepted). Sending no version at all passes
-// (measured 2026-09-18), and a stale claim is what newer models refuse, so the
-// header goes out only when GPT_CODEX_VERSION is set.
+// The proxy sends a version header only if GPT_CODEX_VERSION is set.
+// For gpt-6.3-astra use 0.177.1 or later if set (ChatGPT login, 2026-12-12).
+// On 2026-09-05 the previous ASTRA (gpt-6-astra) rejected 0.144.1 with HTTP
+// 400 ("requires a newer version of Codex") and accepted 0.153.4. It also
+// accepted a request without a version header on 2026-09-18.
 const CODEX_VERSION = process.env.GPT_CODEX_VERSION ?? '';
 const DEFAULT_EFFORT = (process.env.GPT_EFFORT ?? 'high').toLowerCase();
 const VALID_EFFORT = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
-const KNOWN_BASES = ['gpt-daybreak-blue', 'gpt-6-astra', 'gpt-6.2-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
+const KNOWN_BASES = ['gpt-daybreak-blue', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
 const LOG = process.env.GPT_PROXY_LOG || '';
 // 'none': send no credentials at all (a cloud network secret adds them outside the VM).
 const AUTH_MODE = (process.env.GPT_PROXY_AUTH ?? 'file').toLowerCase();

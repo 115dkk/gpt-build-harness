@@ -7,7 +7,10 @@ Everything here was stepped on. Items that only described the old relay, the old
 **The model slug is `gpt-daybreak-blue` (measured 2026-08-19).**
 Variants with a version prefix, `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak`, return HTTP 400. Only the bare slug returns 200.
 
-**ASTRA's slug is `gpt-6-astra`, and its `version` gate fires on a stale claim, not on silence.**
+**ASTRA's slug is `gpt-6.3-astra`. Upgrade Codex before treating a new slug as invalid.**
+On 2026-12-12, a live call with a ChatGPT login on Codex CLI 0.166.0 failed with `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`. A nonexistent slug gives the same message. The model answered after an upgrade to 0.177.1, the minimum OpenAI documents for this model with ChatGPT authentication. If you set `GPT_CODEX_VERSION` on the cloud proxy, use 0.177.1 or later.
+
+**The September 2026 slug and `version` tests used the previous ASTRA.**
 `gpt-6`, `gpt-astra` and `gpt-6-astra-latest` all return 400 (measured 2026-09-05). Separately, the backend answers `The 'gpt-6-astra' model requires a newer version of Codex` when the caller claims an old CLI version: 0.144.1 was refused, 0.153.4 accepted, which is why the old proxy sent `version: 0.153.4`. The router sends no `version` header at all, and that passes: measured 2026-09-18, a request with the router's exact header set reached the quota check. Sending nothing beats sending something stale, so do not reintroduce the header without re-measuring.
 
 **A 429 is how you validate a slug with no quota left.**
@@ -23,8 +26,10 @@ A Responses function name must match `^[a-zA-Z0-9_-]{1,64}$`, and one bad name f
 **Per-model context windows: fixed.**
 `CliModel.contextWindow` and `Route.contextWindow` now win over the global `cli.autoCompactWindow`, with a vendor-reported `context_length` in between. Issue #2, closed, shipped in 0.3.0.
 
-**`contextWindow` is not the compaction point, and the gap is a fixed reserve.**
-Read from the 2.1.258 binary: the threshold is `effectiveWindow - 13000`, where `effectiveWindow = contextWindow - min(maxOutputTokens, 20000)`. Not a fraction. With `behavesAs` inheriting an Opus-sized output cap the reserve is a flat 33,000, so to land compaction on a chosen number, write that number plus 33,000. That is where the config's 533000 (Daybreak, compacting at 500k) and 893000 (ASTRA, at 860k) come from. Two ways this drifts: drop `behavesAs` and an unknown model's smaller output default shrinks the reserve, raising the threshold; and if upstream changes the arithmetic the two numbers stop meaning what they say. Upstream's own note that a 200K window compacted at 151K does not fit this formula, which yields 167,000, so re-derive rather than trusting either number across versions.
+**`auto` can silently lower the auto-compact window to 400K (2026-12-12).**
+First seen on 2026-12-04 in Claude Code 2.1.336. The server flag `tengu_glimmering_blanket` changes the default without changing the settings file. The notice reads: “This session is on auto, which now autocompacts near 400K ... to lower the cost of long sessions”. Set `autoCompactWindow` explicitly to `1000000` both at the top level and for each model and effort variant in `modelSettings`. The `SessionStart` hook `context_1m_guard.py` backs up the file before repairing missing or lower values. Remove a lower `CLAUDE_CODE_AUTO_COMPACT_WINDOW` from the launching process; it overrides the file. Run `/autocompact 1m` if the current session still uses the old value.
+
+Set the router's `cli.extraModels[].contextWindow` to `1000000` too. The window is not a promise of the exact token count at compaction: Claude Code 2.1.258 reserved `min(maxOutputTokens, 20000) + 13000` tokens. Do not add that version's reserve to the configured window.
 
 **Server-side tools: fixed, and the interesting part is why it never bit.**
 Anthropic's `web_search` and its kind are run by Anthropic, not by the model holding them, so declaring one to a translated provider offers a tool that cannot execute. Both translators now drop any tool whose `type` is set and is not `custom`, and clear a `tool_choice` naming a dropped one, reusing the `compat.ts` rule. Issue #4, closed, shipped in 0.3.0.
@@ -60,11 +65,14 @@ So do not build a restoration procedure; read from the journal. It is at `<trans
 **A slug missing from `availableModels` is substituted in silence, and the match wants the exact string.**
 Measured 2026-09-18 by pointing `ANTHROPIC_BASE_URL` at a recorder and reading the `model` field of the outgoing request. With `["haiku", "gpt-daybreak-blue@high"]` in the list, `--model gpt-daybreak-blue@high` went out as itself. With `["haiku", "gpt-daybreak-blue"]`, the same flag went out as `claude-opus-5`, and neither stdout nor stderr said a word. **The bare id does not cover the `@effort` form.** So the list has to carry every form actually used, `@high` and `@max` included. Reported as anthropics/claude-code#95324. If a worker's output reads like Claude wrote it, check the allowlist before anything else.
 
+**A running session keeps the `availableModels` list it read at startup (2026-12-12).**
+Adding a model while the session is running does not make it available to that session. Claude Code silently substitutes Claude for the new model until you start a new session, even if the router has already reloaded its config.
+
 **`behavesAs` on a picker row silences the unknown-model warning, and a bogus target is ignored.**
 `behavesAs: "claude-opus-5"` removed the "isn't described by this version's model catalog" paragraph; `claude-nonexistent-9` in the same place was dropped and the paragraph came back (measured 2026-09-18).
 
 **`[1m]` is stripped before both the allowlist check and the wire.**
-`--model 'gpt-6-astra@high[1m]'` puts `gpt-6-astra@high` on the wire and matches an allowlist entry that has no `[1m]` in it. It is a client-side way to tell Claude Code the window is 1M without touching the router or setting `CLAUDE_CODE_MAX_CONTEXT_TOKENS` for the whole machine. Which window wins when it is combined with `behavesAs` has not been measured.
+`--model 'gpt-6.3-astra@high[1m]'` puts `gpt-6.3-astra@high` on the wire and matches an allowlist entry that has no `[1m]` in it. It is a client-side way to tell Claude Code the window is 1M without touching the router or setting `CLAUDE_CODE_MAX_CONTEXT_TOKENS` for the whole machine. Which window wins when it is combined with `behavesAs` has not been measured.
 
 **A worker's self-report and its output are two different things (measured sample).**
 While verifying a mixed session, a worker wrote the correct result into the file ("ykseulb") and put a typo in its report sentence ("ykseulba"). Always judge by opening the output yourself. A chat report is never the gate.
