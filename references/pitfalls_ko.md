@@ -28,8 +28,10 @@ Responses 함수 이름은 `^[a-zA-Z0-9_-]{1,64}$`와 일치해야 합니다. �
 **모델별 컨텍스트 윈도우 문제는 수정했습니다.**
 이제 `CliModel.contextWindow`와 `Route.contextWindow`가 전역 `cli.autoCompactWindow`보다 우선합니다. 제공자가 보고한 `context_length`는 모델별 설정이 없을 때 쓰며, 전역 설정보다 우선합니다. Issue #2는 종료했고 0.3.0에 포함했습니다.
 
-**`contextWindow`는 압축을 시작하는 토큰 수가 아닙니다. 그 차이는 고정된 예약량입니다.**
-2.1.258 바이너리에서 확인한 압축 기준은 `effectiveWindow - 13000`이며, `effectiveWindow = contextWindow - min(maxOutputTokens, 20000)`입니다. 비율로 계산하지 않습니다. `behavesAs`로 Opus의 출력 상한을 쓰면 예약량은 33,000으로 고정됩니다. 원하는 토큰 수에서 압축하려면 그 수에 33,000을 더해 적으십시오. 설정의 533000(Daybreak, 500k에서 압축)과 893000(ASTRA, 860k에서 압축)은 이렇게 정했습니다. 두 가지 상황에서 이 값이 의도와 달라집니다. `behavesAs`를 빼면 미인식 모델의 작은 기본 출력 상한을 쓰므로 예약량이 줄고 압축 기준은 높아집니다. 업스트림이 계산식을 바꿔도 두 설정값이 의도한 토큰 수에서 압축하지 않습니다. 업스트림의 기록에는 200K 윈도우에서 151K에 압축했다고 되어 있지만, 이 식으로는 167,000이 나옵니다. 서로 맞지 않으므로 버전이 달라져도 어느 한쪽 수치가 맞으리라 믿지 말고 다시 계산하십시오.
+**`auto`를 쓰면 별다른 알림 없이 40만 토큰 부근에서 압축하기도 합니다(2026-12-12).**
+2026-12-04에 Claude Code 2.1.336에서 처음 확인했습니다. 서버 플래그 `tengu_glimmering_blanket` 때문에 설정 파일은 그대로인데 자동 압축 기준이 달라집니다. 안내 문구는 “This session is on auto, which now autocompacts near 400K ... to lower the cost of long sessions”입니다. 최상위와 `modelSettings`의 각 모델에 `autoCompactWindow`를 `1000000`으로 명시하십시오. effort를 붙인 이름도 포함하십시오. 값이 빠졌거나 더 작으면 `SessionStart` 훅인 `context_1m_guard.py`가 파일을 백업한 뒤 값을 복구합니다. 환경 변수 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`가 설정 파일보다 우선하므로 더 작은 값을 지정했다면 Claude Code를 실행한 쪽에서 그 변수를 지우십시오. 현재 세션에서 여전히 이전 값을 쓰면 `/autocompact 1m`을 실행하십시오.
+
+라우터의 `cli.extraModels[].contextWindow`도 `1000000`으로 지정하십시오. 정확히 그 토큰 수에서 압축을 시작한다는 뜻은 아닙니다. Claude Code 2.1.258에서는 `min(maxOutputTokens, 20000) + 13000`토큰을 남겨 뒀습니다. 이 예전 버전의 예약량을 설정값에 더하지 마십시오.
 
 **서버 측 도구 문제는 수정했습니다. 실제로 문제가 없었던 이유도 알아둘 만합니다.**
 Anthropic의 `web_search` 같은 도구는 이를 받은 모델이 직접 실행하지 않고 Anthropic이 실행합니다. 따라서 요청 형식을 변환해 다른 제공자에게 보낼 때 이 도구를 선언해도 실행할 수 없습니다. 이제 두 변환기는 `compat.ts`의 규칙을 재사용해 `type`이 지정되어 있으면서 `custom`이 아닌 도구를 모두 제거합니다. 제거한 도구를 가리키는 `tool_choice`도 지웁니다. Issue #4는 종료했고 0.3.0에 포함했습니다.
@@ -64,6 +66,9 @@ Anthropic의 `web_search` 같은 도구는 이를 받은 모델이 직접 실행
 
 **`availableModels`에 슬러그가 없으면 알림 없이 다른 모델로 바꿉니다. 문자열이 정확히 일치해야 합니다.**
 2026-09-18에 `ANTHROPIC_BASE_URL`을 요청 기록기로 지정하고, 나가는 요청의 `model` 필드를 읽어 측정했습니다. 목록이 `["haiku", "gpt-daybreak-blue@high"]`일 때 `--model gpt-daybreak-blue@high`는 지정한 값 그대로 보냈습니다. 목록이 `["haiku", "gpt-daybreak-blue"]`이면 같은 플래그를 써도 `claude-opus-5`로 보냈습니다. stdout과 stderr 어디에도 알리지 않았습니다. **접미사 없는 id는 `@effort` 형태를 허용하지 않습니다.** 따라서 `@high`, `@max`를 포함해 실제로 쓰는 형태를 모두 목록에 적어야 합니다. anthropics/claude-code#95324로 보고했습니다. 워커의 결과물을 Claude가 쓴 듯하면 허용 목록부터 확인하십시오.
+
+**Claude Code는 세션을 시작할 때 읽은 `availableModels`를 계속 씁니다(2026-12-12).**
+세션 도중에 모델을 추가해도 그 세션에서는 새 모델을 쓸 수 없습니다. 라우터가 설정을 다시 읽었더라도 새 세션을 시작하기 전까지는 Claude Code가 아무런 경고 없이 새 모델 대신 Claude를 호출합니다.
 
 **선택기 항목의 `behavesAs`는 미인식 모델 경고를 없앱니다. 존재하지 않는 대상은 무시합니다.**
 `behavesAs: "claude-opus-5"`를 쓰자 `isn't described by this version's model catalog` 문단이 사라졌습니다. 같은 항목에 `claude-nonexistent-9`를 지정하자 그 값을 무시했고 문단이 다시 나타났습니다(2026-09-18 실측).

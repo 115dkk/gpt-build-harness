@@ -26,8 +26,10 @@ A Responses function name must match `^[a-zA-Z0-9_-]{1,64}$`, and one bad name f
 **Per-model context windows: fixed.**
 `CliModel.contextWindow` and `Route.contextWindow` now win over the global `cli.autoCompactWindow`, with a vendor-reported `context_length` in between. Issue #2, closed, shipped in 0.3.0.
 
-**`contextWindow` is not the compaction point, and the gap is a fixed reserve.**
-Read from the 2.1.258 binary: the threshold is `effectiveWindow - 13000`, where `effectiveWindow = contextWindow - min(maxOutputTokens, 20000)`. Not a fraction. With `behavesAs` inheriting an Opus-sized output cap the reserve is a flat 33,000, so to land compaction on a chosen number, write that number plus 33,000. That is where the config's 533000 (Daybreak, compacting at 500k) and 893000 (ASTRA, at 860k) come from. Two ways this drifts: drop `behavesAs` and an unknown model's smaller output default shrinks the reserve, raising the threshold; and if upstream changes the arithmetic the two numbers stop meaning what they say. Upstream's own note that a 200K window compacted at 151K does not fit this formula, which yields 167,000, so re-derive rather than trusting either number across versions.
+**`auto` can silently lower the auto-compact window to 400K (2026-12-12).**
+First seen on 2026-12-04 in Claude Code 2.1.336. The server flag `tengu_glimmering_blanket` changes the default without changing the settings file. The notice reads: “This session is on auto, which now autocompacts near 400K ... to lower the cost of long sessions”. Set `autoCompactWindow` explicitly to `1000000` both at the top level and for each model and effort variant in `modelSettings`. The `SessionStart` hook `context_1m_guard.py` backs up the file before repairing missing or lower values. Remove a lower `CLAUDE_CODE_AUTO_COMPACT_WINDOW` from the launching process; it overrides the file. Run `/autocompact 1m` if the current session still uses the old value.
+
+Set the router's `cli.extraModels[].contextWindow` to `1000000` too. The window is not a promise of the exact token count at compaction: Claude Code 2.1.258 reserved `min(maxOutputTokens, 20000) + 13000` tokens. Do not add that version's reserve to the configured window.
 
 **Server-side tools: fixed, and the interesting part is why it never bit.**
 Anthropic's `web_search` and its kind are run by Anthropic, not by the model holding them, so declaring one to a translated provider offers a tool that cannot execute. Both translators now drop any tool whose `type` is set and is not `custom`, and clear a `tool_choice` naming a dropped one, reusing the `compat.ts` rule. Issue #4, closed, shipped in 0.3.0.
@@ -62,6 +64,9 @@ So do not build a restoration procedure; read from the journal. It is at `<trans
 
 **A slug missing from `availableModels` is substituted in silence, and the match wants the exact string.**
 Measured 2026-09-18 by pointing `ANTHROPIC_BASE_URL` at a recorder and reading the `model` field of the outgoing request. With `["haiku", "gpt-daybreak-blue@high"]` in the list, `--model gpt-daybreak-blue@high` went out as itself. With `["haiku", "gpt-daybreak-blue"]`, the same flag went out as `claude-opus-5`, and neither stdout nor stderr said a word. **The bare id does not cover the `@effort` form.** So the list has to carry every form actually used, `@high` and `@max` included. Reported as anthropics/claude-code#95324. If a worker's output reads like Claude wrote it, check the allowlist before anything else.
+
+**A running session keeps the `availableModels` list it read at startup (2026-12-12).**
+Adding a model while the session is running does not make it available to that session. Claude Code silently substitutes Claude for the new model until you start a new session, even if the router has already reloaded its config.
 
 **`behavesAs` on a picker row silences the unknown-model warning, and a bogus target is ignored.**
 `behavesAs: "claude-opus-5"` removed the "isn't described by this version's model catalog" paragraph; `claude-nonexistent-9` in the same place was dropped and the paragraph came back (measured 2026-09-18).

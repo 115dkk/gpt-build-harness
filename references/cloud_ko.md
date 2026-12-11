@@ -22,15 +22,25 @@ curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud
 
 이 스크립트는 `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent`, `/opt/gbh/gpt-check`를 설치하고 두 명령의 링크를 `/usr/local/bin`에 만듭니다. 태그를 고정하려면 `bash` 앞에 `GBH_REF=v1.1.0`을 붙이십시오. 설치 스크립트는 raw.githubusercontent.com에 접속할 수 있어야 합니다. chatgpt.com에 시크릿을 등록하면 네트워크 제한 설정에 관계없이 그 호스트에 접속할 수 있습니다. 스크립트는 세션마다 실행하지 않고 환경 캐시를 다시 만들 때 실행합니다. 스크립트나 네트워크 설정을 바꾸면 캐시를 다시 만들며, 바꾸지 않아도 약 7일마다 다시 만듭니다.
 
+## 자동 압축 기준을 100만 토큰으로 유지하는 법
+
+`gpt-agent`는 Daybreak를 비롯한 모든 자식 프로세스에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`과 `CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000`을 지정합니다. 부모 세션의 설정은 바꾸지 않습니다.
+
+`cloud/setup.sh`는 `~/.claude/settings.json`을 수정하거나 훅을 설치하지 않습니다. Claude Code가 이 파일을 읽는 환경이라면 저장소의 `tools/hooks/context_1m_guard.py`를 `~/.claude/hooks/`에 복사하십시오. 저장소 README의 예시에서 `autoCompactWindow`, `modelSettings`, `hooks.SessionStart` 항목을 가져와 기존 설정에 추가하고 다른 훅은 그대로 두십시오. `autoCompactWindow`는 최상위와 모델별 항목에 모두 `1000000`으로 지정하십시오. 대상은 Opus 5.5, Mythos 5.2와 5.1, ASTRA, ASTRA2, Daybreak이며 `@high`, `@xhigh`, `@max`를 붙인 이름도 포함합니다. 훅 명령은 `python "$HOME/.claude/hooks/context_1m_guard.py"`입니다. 필요하면 `python` 대신 `python3`를 쓰십시오. 설정을 마치면 새 세션을 시작하십시오. 값이 빠졌거나 더 작으면 훅이 설정 파일을 백업한 뒤 값을 복구합니다. 환경 변수로 더 작은 값을 지정했다면 경고만 합니다.
+
 ## 워커 호출
 
-작업서를 파일로 쓰고 Bash에서 실행하십시오. SKILL.md의 작업서 규칙은 그대로 적용합니다.
+SKILL.md의 작업서 규칙에 따라 작업서를 파일로 쓰고 Bash에서 `gpt-agent brief.md`를 실행하십시오. 기본 모델은 ASTRA이고 effort는 `high`입니다. 백엔드 구현, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그와 감사를 맡습니다.
+
+아래 예시에서 `-m daybreak`는 예비 워커를 직접 지정하는 옵션입니다. ASTRA가 작업 내용을 이유로 거절하거나 같은 백엔드 작업서로 두 번 실패했을 때만 그 작업서를 Daybreak에게 넘기십시오. ASTRA가 구현한 백엔드를 따로 검토할 때는 `gpt-agent -m daybreak -t Read review.md`로 검토만 맡기십시오. Daybreak에게 프론트엔드를 맡기지 마십시오. 런처는 모델을 자동으로 바꾸지 않습니다.
 
 ```
-gpt-agent -m daybreak brief.md          # 백엔드, high
-gpt-agent -m astra -e xhigh brief.md    # 연결, 지식이 더 드는 일, i18n, 감사
+gpt-agent brief.md                      # ASTRA, high (기본)
+gpt-agent -m astra -e xhigh brief.md    # ASTRA, effort 지정
+gpt-agent --bash brief.md               # ASTRA가 직접 검사를 실행하게 하십시오
+gpt-agent -m daybreak brief.md          # 백엔드 폴백, high
+gpt-agent -m daybreak -t Read review.md # ASTRA가 만든 백엔드의 2차 의견
 gpt-agent -m astra2 brief.md            # 막다른 길과 단일 지표 최적화만, xhigh
-gpt-agent -m daybreak --bash brief.md   # 워커가 직접 검사를 실행하게 하십시오
 ```
 
 오래 걸리는 작업은 백그라운드로 실행하고 끝나면 출력을 읽으십시오. `-t`로 목록을 바꾸지 않으면 워커의 도구는 Read, Edit, Write, Grep, Glob, WebSearch, WebFetch입니다. `--bash`는 Bash를 추가하고, `GPT_AGENT_EXTRA_TOOLS`는 도구를 더 추가합니다. 프록시 하나가 모든 작업을 처리하므로 여러 작업을 나란히 실행할 수 있습니다. ASTRA2를 여럿 나란히 실행하고 그중 하나에 문샷 작업서를 주는 방식도 여기서 그대로 쓸 수 있습니다.

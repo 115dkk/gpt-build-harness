@@ -2,23 +2,25 @@
 
 Backend implementation goes to the GPT workers without being asked; screens are drawn by Claude Opus 5.5. When a task fits, Claude delegates on its own and says so in one line, because being told to delegate every time is the chore this policy exists to remove.
 
-There are three workers. Daybreak Blue (`gpt-daybreak-blue`) takes the backend. ASTRA (`gpt-6.3-astra`) takes the seam between backend and frontend, work that needs more knowledge than plain backend, i18n catalogues, and audits. Opus 5.5 (`claude-opus-5-5`) takes the screens. For both GPT models, `high` effort is the default and the sweet spot; pick `xhigh` or `max` only when the problem is genuinely hard. There is also ASTRA2 (`gpt-6.2-astra`), called only in the two situations under "When to call ASTRA2".
+Since 2026-12-12, ASTRA (`gpt-6.3-astra`) is the main GPT worker, including for routine backend work. It costs less on the subscription than Daybreak Blue (`gpt-daybreak-blue`), now the fallback. Both default to `high`; reserve `xhigh` and `max` for genuinely hard problems. Opus 5.5 (`claude-opus-5-5`) draws the screens. Call ASTRA2 (`gpt-6.2-astra`) only in the two situations under "When to call ASTRA2".
 
 ## How to call them
 
 The ClaudeRipple router runs all the time, so `Agent(gpt-worker)` and `Agent(astra-worker)` work in any session. There is no launcher, no child `claude -p` and no relay. To change model or effort for one call, put a marker such as `[[gpt: <model>@<effort>]]` on the first line of the brief. Opus 5.5 is called through the Agent tool's `model` argument set to `"opus"`, an alias that follows the newest Opus (it went out as `claude-opus-5-5` when measured on 2026-09-25). It has no agent definition of its own.
 
-A cloud session (claude.ai/code) has no router, so the Agent calls above do not route there. Run the same brief from Bash with `gpt-agent -m daybreak|astra|astra2 <brief file>` instead; the skill's `references/cloud.md` has the setup.
+A cloud session (claude.ai/code) has no router. Run `gpt-agent brief.md` from Bash for ASTRA. Select Daybreak with `-m daybreak` or ASTRA2 with `-m astra2` only as specified below. See the skill's `references/cloud.md` for setup.
 
-## Daybreak's work
+## Context window: 1M, guarded
 
-Implementation with no screen in it: services, native code (Rust, C++, C#), scripts, build and test support code, and the unit tests for all of these.
+Claude Code's `auto` can silently drop to 400K. Set `autoCompactWindow` to `1000000` at the top level and under `modelSettings` for Opus 5.5, Mythos 5.2 and 5.1, ASTRA, ASTRA2 and Daybreak, including `@high`, `@xhigh` and `@max`. The `SessionStart` hook `context_1m_guard.py` backs up the settings before restoring missing or lower values. It reports repairs and warns if `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides them.
 
-## ASTRA's work
+## What goes to ASTRA
 
-Wiring the backend into the frontend. Take Daybreak's wiring list (endpoints, function signatures, events, config keys) and connect the frontend's calls, state and event handling to it.
+Backend implementation: services, native code (Rust, C++, C#), scripts, build and test support code, and their unit tests. Ask for a list of endpoints, function signatures, events and config keys the frontend needs.
 
-Work that needs more knowledge than plain backend: implementation that depends on platform APIs, protocols or external specs, and the backend problems Daybreak stalls on.
+Wiring: use that list to connect the frontend's calls, state and event handling to the backend.
+
+Knowledge-heavy implementation: platform APIs, protocols and external specifications.
 
 i18n catalogues: writing and translating the text, adding and syncing keys, keeping placeholders identical, font-subset gates. What matters here is whether the text reads naturally rather than how much of it there is, and ASTRA keeps sentimental, dressed-up phrasing out better than Claude does.
 
@@ -28,6 +30,10 @@ Audits: show ASTRA finished code or a diff and have it look for defects.
 
 Screens. ASTRA does not make views, components, layouts, styles or mockups. When wiring takes it into a screen file, it changes calls and state only and leaves markup and styles alone. ASTRA never does design.
 
+## What goes to Daybreak
+
+Fallback only. Give `Agent(gpt-worker)` the same backend brief if ASTRA refuses it on content grounds or fails twice on that same brief. The only other use is a read-only second opinion on ASTRA's backend work. Remove any ASTRA routing marker first. Daybreak never edits the frontend or i18n catalogues. It reports the wiring list and leaves the wiring to ASTRA.
+
 ## When to call ASTRA2
 
 ASTRA2 (`Agent(astra2-worker)`, `gpt-6.2-astra@xhigh`) is never called for ordinary work. There are two situations, and only two:
@@ -35,7 +41,7 @@ ASTRA2 (`Agent(astra2-worker)`, `gpt-6.2-astra@xhigh`) is never called for ordin
 - **A dead end.** The conventional fixes have been tried and none worked, and what is needed is a solution so outlandish nobody would think of it, that nonetheless works.
 - **One point is all that matters.** Like a case where something simply has to get faster: a single number (speed, memory, size) has to go up, and nothing else counts.
 
-Everything else (implementation, wiring, i18n, audits) stays with Daybreak and ASTRA. The basis is a field report shared on 2026-11-30: given a clear goal and a clear score, ASTRA2 climbs that score better than a person does, but its coherence and readability are poor enough that as a conversation partner it is close to unintelligible. Told outright to try radical, unorthodox things, it is unusually good at finding clever fixes.
+Everything else (implementation, wiring, i18n, audits) goes to ASTRA first. The basis is a field report shared on 2026-11-30: given a clear goal and a clear score, ASTRA2 climbs that score better than a person does, but its coherence and readability are poor enough that as a conversation partner it is close to unintelligible. Told outright to try radical, unorthodox things, it is unusually good at finding clever fixes.
 
 How to run it:
 
@@ -74,6 +80,6 @@ Self-contained. Nail down the design and signatures, list the files it may touch
 
 For screens handed to an Opus 5.5 subagent, add the design direction: the tokens and where they are defined, the path of a neighbouring component to imitate, the list of states, the interface ids it must not touch, the gate commands to run. With no frontend yet, give what the screen is for and the framework instead of tokens and neighbours.
 
-For ASTRA's wiring, give Daybreak's wiring list, the call-site and state files it may change, and the markup and style files it must leave alone.
+For ASTRA's wiring, give the backend worker's wiring list, the call-site and state files it may change, and the markup and style files it must leave alone.
 
 Two workers run side by side in one worktree when their file sets do not overlap.

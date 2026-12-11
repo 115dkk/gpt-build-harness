@@ -20,16 +20,26 @@ curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud
 
 It installs `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent` and `/opt/gbh/gpt-check` and links the two commands into `/usr/local/bin`. Prefix `GBH_REF=v1.1.0` to the `bash` to pin a tag. The setup script needs raw.githubusercontent.com; chatgpt.com is reachable at any network level once it holds a secret. The script runs when the environment's cache is rebuilt (the script or the network settings change, or about every seven days), not on every session.
 
+## Context window: 1M, guarded
+
+`gpt-agent` sets both `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` and `CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000` for every child, including Daybreak. It does not change the parent session.
+
+`cloud/setup.sh` does not manage `~/.claude/settings.json` or install the guard. Where Claude Code reads that file, copy `tools/hooks/context_1m_guard.py` from the checkout to `~/.claude/hooks/`. Merge the `autoCompactWindow`, `modelSettings` and `hooks.SessionStart` entries from the repository README into the existing settings, keeping other hooks. Set `autoCompactWindow` to `1000000` globally and for Opus 5.5, Mythos 5.2 and 5.1, ASTRA, ASTRA2 and Daybreak, including `@high`, `@xhigh` and `@max`. The command is `python "$HOME/.claude/hooks/context_1m_guard.py"` (use `python3` if needed). Start a new session. The hook backs up the file before restoring missing or lower values; it can only warn about a lower environment override.
+
 ## Calling a worker
 
 Write the brief to a file (the brief rules in SKILL.md apply unchanged) and run it from Bash:
 
 ```
-gpt-agent -m daybreak brief.md          # backend, high
-gpt-agent -m astra -e xhigh brief.md    # wiring, knowledge-heavy work, i18n, audits
+gpt-agent brief.md                      # ASTRA, high (default)
+gpt-agent -m astra -e xhigh brief.md    # ASTRA, explicit effort
+gpt-agent --bash brief.md               # let ASTRA run the gates itself
+gpt-agent -m daybreak brief.md          # backend fallback, high
+gpt-agent -m daybreak -t Read review.md # second opinion on ASTRA's backend work
 gpt-agent -m astra2 brief.md            # dead ends and single-metric optimisation only; xhigh
-gpt-agent -m daybreak --bash brief.md   # let the worker run the gates itself
 ```
+
+Start with ASTRA for backend implementation, wiring, specialist work, i18n catalogues and audits. Only pass the same backend brief to Daybreak if ASTRA refuses it on content grounds or fails twice on that brief. For a second opinion, ask Daybreak to review without edits. Never assign it frontend work. The launcher does not switch models automatically.
 
 Run a long job in the background and read its output when it finishes. The worker's tools are Read, Edit, Write, Grep, Glob, WebSearch and WebFetch unless `-t` replaces the list; `--bash` adds Bash, and `GPT_AGENT_EXTRA_TOOLS` appends more. One proxy serves every job, so several can run side by side: parallel ASTRA2 runs with a moonshot brief among them work the same way here.
 

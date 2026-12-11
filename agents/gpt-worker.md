@@ -1,11 +1,11 @@
 ---
 name: gpt-worker
 description: >-
-  A backend labourer subagent in which Daybreak Blue (gpt-daybreak-blue, the
-  new tuning of GPT-5.6 Sol) holds the tools itself: it reads, edits, searches
-  and runs commands on its own, a practitioner rather than an oracle. Daybreak
-  Blue is the only model ever called: it is the top-performing one and its
-  quota economics are overwhelming. Effort is high by default (the
+  Daybreak Blue (gpt-daybreak-blue) is the fallback backend labourer.
+  Start with `astra-worker`. Call Daybreak with the same backend brief only
+  if ASTRA refuses it on content grounds or fails twice on that brief, or
+  ask for a read-only second opinion on ASTRA's backend work. It reads,
+  edits, searches and runs commands directly. Effort is high by default (the
   gpt-daybreak-blue@high in the frontmatter), and only when the problem is
   hopelessly hard is it swapped to gpt-daybreak-blue@max; no other effort is
   used. Daybreak is an excellent backend practitioner and auditor but

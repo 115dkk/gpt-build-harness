@@ -1,21 +1,21 @@
 # gpt-build-harness
 
-OpenAI 모델 둘을 ChatGPT **구독 쿼터**로(별도 API 과금 없이) 잡부로 부리는 Claude Code 스킬. 백엔드는 Daybreak Blue가 짓고, 백엔드와 화면을 잇는 일과 i18n과 감사는 ASTRA가 한다. 화면은 Claude Opus 5.5가 그리고, 아키텍처와 설계 방향, 적용, 판정은 Claude가 쥔다.
+Claude Code에서 별도의 API 요금 없이 ChatGPT **구독 쿼터**로 GPT 워커를 쓰는 스킬입니다. 백엔드 구현부터 프론트엔드 연결, i18n 카탈로그, 감사까지 ASTRA에게 먼저 맡깁니다. Daybreak Blue는 예비 백엔드 워커입니다. 화면은 Claude Opus 5.5가 맡고, 아키텍처와 설계, 결과 검증과 채택 여부는 Claude가 담당합니다.
 
-1.0.0부터는 [ClaudeRipple](https://github.com/PBJ-2/clauderipple) 라우터를 쓴다. 모든 Claude Code 요청이 라우터를 거치므로, 어느 세션에서든 `Agent(gpt-worker)`와 `Agent(astra-worker)`를 부르기만 하면 된다.
+로컬과 원격 조종 세션에서는 [ClaudeRipple](https://github.com/PBJ-2/clauderipple) 라우터를 거쳐 `Agent(astra-worker)`로 ASTRA를 부릅니다. 웹(claude.ai/code)에서는 `gpt-agent 작업서.md`를 쓰십시오.
 
 ## 무엇인가
 
 | 일꾼 | 모델 | 맡는 일 | 부르는 법 |
 |---|---|---|---|
-| Daybreak Blue | `gpt-daybreak-blue` | 화면과 무관한 구현(서비스, 네이티브 코드, 스크립트, 빌드와 테스트 보조 코드)과 그 단위 테스트 | `Agent(gpt-worker)` |
-| ASTRA | `gpt-6.3-astra` | 백엔드와 프론트엔드를 잇는 일, 순수 백엔드보다 지식이 더 드는 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
+| ASTRA | `gpt-6.3-astra` | 백엔드 구현과 단위 테스트, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
+| Daybreak Blue | `gpt-daybreak-blue` | 백엔드 구현 대행과 ASTRA의 백엔드 작업에 대한 별도 검토 | `Agent(gpt-worker)` |
 | ASTRA2 | `gpt-6.2-astra` | 막다른 길에서 괴상하지만 통하는 해법을 찾는 일, 속도나 메모리처럼 숫자 하나만 중요한 최적화. 평범한 작업에는 부르지 않는다 | `Agent(astra2-worker)` |
 | Opus 5.5 | `claude-opus-5-5` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
 
 ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습니다. 여러 해법을 시험하며 목표로 정한 수치를 개선하는 일은 계속 ASTRA2가 맡도록 6.2를 유지했습니다.
 
-방법론은 [SKILL.md](SKILL.md)와 [references/](references/)에, 누구에게 무엇을 맡기는지는 [rules/gpt-workers.md](rules/gpt-workers.md)에 있다. 한국어로 읽으려면 각 문서의 `_ko` 짝을 본다.
+사용법은 [SKILL.md](SKILL.md)와 [references/](references/)에, 위임 방침은 [rules/gpt-workers.md](rules/gpt-workers.md)에 정리했습니다. 한국어로 읽으려면 파일 이름 끝에 `_ko`가 붙은 문서를 보십시오.
 
 - 라우터 배선과 호출이 안 될 때: [routing.md](references/routing.md) ([한국어](references/routing_ko.md))
 - 검증된 함정: [pitfalls.md](references/pitfalls.md) ([한국어](references/pitfalls_ko.md))
@@ -36,20 +36,20 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
 - **GPT 쿼터가 바닥나면 Opus 5.5로 돌린다.** 두 GPT 모델은 쿼터를 함께 쓰므로 한쪽이 429 `usage_limit_reached`로 실패하면 둘 다 막힌 것이다. 이때는 같은 워커를 같은 작업서로 부르되 `model: "opus"`를 더한다. 이 인자가 에이전트 정의의 `model:`보다 우선하므로 워커의 경계 지침은 그대로 남는다.
 - 옛 문서(`setup.md`, `three-forms.md`, 릴레이 에이전트의 한국어 사본)는 [references/legacy/](references/legacy/)로 옮겼다.
 
-## 방침 (2026-09-25 개정)
+## 위임 방침 (2026-12-12 개정)
 
-- **백엔드 구현은 시키지 않아도 워커에 맡긴다.** Claude가 설계와 작업서, 검토와 게이트를 쥐고 구현은 Daybreak가 한다. 해당하는 작업이면 Claude가 알아서 위임하고 그 사실만 한 줄로 알린다.
-- **Daybreak는 프론트엔드에 쓰지 않는다.** 미감이 파멸적이라 사람이 쓸 수 없는 결과가 나온다.
-- **아키텍처, 기획, CI/CD 설계는 Claude가 쥔다.** Daybreak는 전체 맥락을 한꺼번에 다루지 못한다. 인터페이스를 못박아 자기완결 작업서로 넘기고, 적용과 빌드, 테스트, 판정은 Claude가 한다. 워커의 자기 보고는 게이트가 아니다.
-- **effort는 `high`가 기본이다.** 그 위로 `xhigh`와 `max`를 열어 두되 문제가 정말 어려울 때만 쓴다. `ultra`는 응답 엔드포인트가 받지 않으므로 라우터가 `max`로 낮춘다.
-- **압축 지점은 모델마다 다르다.** Daybreak는 500k, ASTRA는 860k에서 압축하도록 라우터 설정의 `contextWindow`에 33,000을 더해 적는다(533000, 893000). 까닭은 [pitfalls.md](references/pitfalls.md)에 있다.
-- 구판의 luna/sol/terra 티어표, effort 실측표, 프롬프트 A/B 배터리는 [references/legacy/](references/legacy/)에 보존만 해 두었다. 환각이 심해 지침으로서는 2026-08-19에 폐기했다.
+- **백엔드도 ASTRA에게 먼저 맡깁니다.** GPT-6.3 Astra가 Daybreak Blue보다 구독 쿼터를 덜 씁니다. 사용자가 매번 지시하지 않아도 Claude가 위임한 뒤 한 줄로 알립니다.
+- **Daybreak는 예비 워커입니다.** ASTRA가 작업 내용 때문에 거절하거나 같은 백엔드 작업서로 두 번 실패했을 때만 그 작업서를 Daybreak에게 넘깁니다. 그 밖에는 ASTRA가 구현한 백엔드를 따로 검토할 때만 부릅니다. 프론트엔드는 맡기지 않습니다.
+- **아키텍처와 기획, CI/CD 설계는 Claude가 맡습니다.** Claude가 인터페이스를 정하고 작업서를 작성합니다. 워커의 보고만 믿지 않고 직접 변경 사항을 검토한 뒤 빌드와 테스트를 다시 실행합니다.
+- **ASTRA와 Daybreak의 기본 effort는 `high`입니다.** 정말 어려운 문제에만 `xhigh`나 `max`를 씁니다. `ultra`는 응답 엔드포인트가 받지 않으므로 라우터가 `max`로 낮춥니다.
+- **자동 압축 기준은 100만 토큰입니다.** Claude Code에서 `auto`를 쓰면 서버 설정에 따라 40만 토큰 부근에서 압축하기도 합니다. 아래 설치 예시처럼 값을 직접 지정하면 `SessionStart` 훅이 세션마다 설정을 확인합니다. 자세한 내용은 [주의사항](references/pitfalls_ko.md)에 있습니다.
+- 구판의 luna/sol/terra 등급표, effort 실측표, 프롬프트 A/B 시험 결과는 오류가 많아 2026-08-19부터 지침으로 쓰지 않습니다. [옛 문서](references/legacy/)에 기록만 남겼습니다.
 
 ## 문서 언어
 
-**모델이 읽는 문서는 영어가 정본이다.** 스킬 문서와 에이전트 정의, 위임 방침은 세션마다 모델의 맥락에 올라가는데, 한국어는 같은 내용에 토큰이 훨씬 많이 든다. 그래서 설치되는 `SKILL.md`, `references/*.md`, `agents/*.md`, `rules/gpt-workers.md`는 영어로 둔다.
+**모델이 읽는 문서는 영어가 정본입니다.** 같은 내용을 한국어로 쓰면 토큰이 더 많이 듭니다. 그래서 `SKILL.md`, `references/*.md`, `agents/*.md`, `rules/gpt-workers.md`는 영어로만 설치합니다.
 
-한국어 역본(`*_ko.md`)은 사람이 읽으라고 저장소에 나란히 남기고, 설치에는 넣지 않는다. 이 README는 사람이 읽는 문서라 한국어가 정본이다. `references/legacy/`에는 구판 기록을 보존하되 호출 예시에는 현재 ASTRA의 슬러그를 씁니다.
+한국어 역본(`*_ko.md`)은 저장소에서 읽을 수 있습니다. 이 README는 한국어가 정본입니다. `references/legacy/`에는 구판 기록을 보존하되 호출 예시에는 현재 ASTRA의 슬러그를 씁니다.
 
 ## 설치
 
@@ -63,37 +63,71 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
      "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6.3-astra", "astra2": "gpt-6.2-astra" },
      "cli": {
        "extraModels": [
-         { "model": "gpt-daybreak-blue", "name": "Daybreak Blue", "contextWindow": 533000 },
-         { "model": "gpt-6.3-astra", "name": "ASTRA", "contextWindow": 893000 },
-         { "model": "gpt-6.2-astra", "name": "ASTRA2", "contextWindow": 893000 }
+         { "model": "gpt-6.3-astra", "name": "ASTRA", "contextWindow": 1000000 },
+         { "model": "gpt-6.2-astra", "name": "ASTRA2", "contextWindow": 1000000 },
+         { "model": "gpt-daybreak-blue", "name": "Daybreak Blue", "contextWindow": 1000000 }
        ]
      }
    }
    ```
 
    위 예시처럼 `direct`로 `gpt-` 접두사를 지정하면 `providers.chatgpt.models`는 비워 둬도 됩니다. 이미 이 목록에 ASTRA를 등록했다면 해당 항목과 `aliases.astra`, `cli.extraModels`의 ASTRA 항목을 모두 `gpt-6.3-astra`로 바꾸십시오. ClaudeRipple은 `config.json`을 저장하면 설정을 다시 읽고 등록한 모델별로 에이전트 파일을 다시 만듭니다. 직접 작성한 `astra-worker.md`는 덮어쓰지 않으므로 파일 맨 위의 `model:`도 `gpt-6.3-astra@high`로 바꾸십시오.
-3. **최신 [Releases](../../releases)에서 `gpt-build-harness-1.1.0.zip`을 받아 `install/install-claude-code.ps1`을 실행한다.** 스킬은 `~/.claude/skills/gpt-build-harness/`에, 워커 정의는 `~/.claude/agents/`에, 위임 방침은 `~/.claude/rules/gpt-workers.md`에 놓는다. 같은 이름의 파일이 있으면 `.bak-<시각>`으로 옮겨 둔 뒤 덮어쓴다.
-4. **`~/.claude/settings.json`에 모델을 노출한다.** 스크립트가 끝에 아래 조각을 출력한다. `availableModels`에는 실제로 쓰는 `@effort` 형태를 빠짐없이 적어야 한다. 빠진 형태는 경고 없이 Claude 모델로 바뀌어 나간다.
+3. **저장소나 [배포본](../../releases)에서 `tools/hooks/context_1m_guard.py`가 있는지 확인한 뒤 `install/install-claude-code.ps1`을 실행하십시오.** 스크립트는 기존 파일을 백업한 뒤 스킬을 `~/.claude/skills/gpt-build-harness/`에, 워커 정의를 `~/.claude/agents/`에, 위임 방침을 `~/.claude/rules/gpt-workers.md`에 설치합니다. 훅은 `~/.claude/hooks/context_1m_guard.py`로 복사합니다. 훅을 쓰려면 `python` 명령으로 Python 3.8 이상을 실행할 수 있어야 합니다.
+4. **스크립트가 출력한 예시를 `~/.claude/settings.json`에 합치십시오.** 기존 설정은 그대로 두고 `hooks.SessionStart` 배열에는 아래 훅을 한 번만 추가하십시오. `availableModels`에는 실제로 쓰는 `@effort` 형태를 빠짐없이 적으십시오. 목록에 없는 모델을 지정하면 Claude Code가 경고 없이 Claude를 대신 호출합니다.
 
    ```json
-   "availableModels": [
-     "opus", "sonnet", "haiku",
-     "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@max",
-     "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
-     "gpt-6.2-astra", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max"
-   ],
-   "modelPicker": {
-     "options": [
-       { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue · high", "behavesAs": "claude-opus-5" },
-       { "model": "gpt-6.3-astra@high", "label": "ASTRA · high", "behavesAs": "claude-opus-5" }
-     ]
+   {
+     "availableModels": [
+       "opus", "sonnet", "haiku", "claude-mythos-5-2", "claude-mythos-5-1",
+       "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
+       "gpt-6.2-astra", "gpt-6.2-astra@high", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max",
+       "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@xhigh", "gpt-daybreak-blue@max"
+     ],
+     "modelPicker": {
+       "options": [
+         { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" },
+         { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
+       ]
+     },
+     "autoCompactWindow": 1000000,
+     "modelSettings": {
+       "claude-opus-5-5": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-5@high": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-5@xhigh": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-5@max": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-2": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-2@high": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-2@xhigh": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-2@max": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-1": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-1@high": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-1@xhigh": { "autoCompactWindow": 1000000 },
+       "claude-mythos-5-1@max": { "autoCompactWindow": 1000000 },
+       "gpt-6.3-astra": { "autoCompactWindow": 1000000 },
+       "gpt-6.3-astra@high": { "autoCompactWindow": 1000000 },
+       "gpt-6.3-astra@xhigh": { "autoCompactWindow": 1000000 },
+       "gpt-6.3-astra@max": { "autoCompactWindow": 1000000 },
+       "gpt-6.2-astra": { "autoCompactWindow": 1000000 },
+       "gpt-6.2-astra@high": { "autoCompactWindow": 1000000 },
+       "gpt-6.2-astra@xhigh": { "autoCompactWindow": 1000000 },
+       "gpt-6.2-astra@max": { "autoCompactWindow": 1000000 },
+       "gpt-daybreak-blue": { "autoCompactWindow": 1000000 },
+       "gpt-daybreak-blue@high": { "autoCompactWindow": 1000000 },
+       "gpt-daybreak-blue@xhigh": { "autoCompactWindow": 1000000 },
+       "gpt-daybreak-blue@max": { "autoCompactWindow": 1000000 }
+     },
+     "hooks": {
+       "SessionStart": [{ "hooks": [
+         { "type": "command", "command": "python \"$HOME/.claude/hooks/context_1m_guard.py\"" }
+       ] }]
+     }
    }
    ```
 
-5. 새 세션을 연다. 에이전트 정의는 세션을 시작할 때 한 번만 읽힌다.
+5. **새 세션을 시작하십시오.** Claude Code는 세션을 시작할 때 에이전트 정의와 `availableModels`를 읽습니다. 자동 압축 기준이 빠졌거나 100만 토큰보다 작으면 훅이 설정 파일을 백업한 뒤 값을 복구하고 세션에 알립니다. 다른 설정 파일을 쓰려면 `CONTEXT_GUARD_SETTINGS`에 파일 위치를 지정하십시오. `CLAUDE_CODE_AUTO_COMPACT_WINDOW`가 100만보다 작으면 설정 파일보다 우선하므로 Claude Code를 실행한 쪽에서 이 변수를 지우십시오.
 
 - **Claude 앱(claude.ai)**: zip 안의 `install/claude-app-skill.zip`을 claude.ai의 스킬 업로드에 넣는다. 방법론 문서만 들어 있다.
-- **웹(claude.ai/code)의 클라우드 환경**: 환경 설정에서 네트워크 비밀값을 하나 만드십시오. 호스트는 `chatgpt.com`, 헤더는 `Authorization`, 접두사는 `Bearer`이고, 값은 Codex나 ChatGPT 데스크톱 앱에 로그인한 PC의 `~/.codex/auth.json`에 있는 `tokens.access_token`입니다. 그리고 환경의 설치 스크립트에 `curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash` 한 줄을 넣으십시오. 세션에서는 `gpt-check`가 토큰을 확인하고, `gpt-agent -m daybreak|astra|astra2 작업서.md`가 워커를 부릅니다. 토큰은 열흘 뒤 만료되니 그때 비밀값만 새 토큰으로 바꾸십시오. 자세한 것은 [cloud.md](references/cloud.md)에 있습니다.
+- **웹(claude.ai/code)의 클라우드 환경**: 환경 설정에서 네트워크 비밀값을 하나 만드십시오. 호스트는 `chatgpt.com`, 헤더는 `Authorization`, 접두사는 `Bearer`이고, 값은 Codex나 ChatGPT 데스크톱 앱에 로그인한 PC의 `~/.codex/auth.json`에 있는 `tokens.access_token`입니다. 그리고 환경의 설치 스크립트에 `curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash` 한 줄을 넣으십시오. 세션에서 `gpt-check`로 토큰을 확인하십시오. `gpt-agent 작업서.md`는 ASTRA를 부릅니다. Daybreak를 대신 부를 때는 `-m daybreak`를, ASTRA2를 쓸 때는 `-m astra2`를 작업서 이름 앞에 넣으십시오. 토큰은 열흘 뒤 만료되니 그때 비밀값만 새 토큰으로 바꾸십시오. 자세한 것은 [cloud.md](references/cloud.md)에 있습니다.
 - **Codex에는 설치하지 않는다.** Codex 위의 GPT가 지침 맨 위에서 'GPT를 잡부로 부리는 하네스'를 읽으면 자기 자신을 부리려 드는 혼란이 생긴다.
 
 ## 어디서 왔나

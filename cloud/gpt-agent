@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # gpt-agent: run one GPT worker job from a Claude Code cloud session (claude.ai/code).
 #
-#   gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t TOOLS] [--bash] [-C DIR] BRIEF [-- CLAUDE_ARGS...]
+#   gpt-agent [-m astra|daybreak|astra2] [-e high|xhigh|max] [-t TOOLS] [--bash] [-C DIR] BRIEF [-- CLAUDE_ARGS...]
 #
 #   BRIEF   a file holding the task brief, or - to read it from stdin
-#   -m      daybreak (gpt-daybreak-blue, default), astra (gpt-6.3-astra), astra2 (gpt-6.2-astra)
+#   -m      astra (gpt-6.3-astra, default), daybreak (gpt-daybreak-blue, fallback), astra2 (gpt-6.2-astra)
 #   -e      effort; default high, and xhigh for astra2
 #   -t      allowed tools (default Read,Edit,Write,Grep,Glob,WebSearch,WebFetch);
 #           GPT_AGENT_EXTRA_TOOLS (comma-separated) is appended
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-model=daybreak
+model=astra
 effort=
 tools='Read,Edit,Write,Grep,Glob,WebSearch,WebFetch'
 allow_bash=0
@@ -43,12 +43,12 @@ done
 brief="$1"; shift
 [ "${1:-}" = "--" ] && shift
 
-# Compaction points: Daybreak compacts at 500k; both ASTRAs carry 1M and compact at 860k.
-# Claude Code knows none of these slugs, so the window is pinned here.
+# Pin both windows for every child, independent of the host session's settings.
+window=1000000
 case "$model" in
-  daybreak) slug=gpt-daybreak-blue; effort="${effort:-high}";  window=500000; ctx= ;;
-  astra)    slug=gpt-6.3-astra;     effort="${effort:-high}";  window=860000; ctx=1000000 ;;
-  astra2)   slug=gpt-6.2-astra;     effort="${effort:-xhigh}"; window=860000; ctx=1000000 ;;
+  astra)    slug=gpt-6.3-astra;    effort="${effort:-high}" ;;
+  daybreak) slug=gpt-daybreak-blue; effort="${effort:-high}" ;;
+  astra2)   slug=gpt-6.2-astra;    effort="${effort:-xhigh}" ;;
   *) echo "gpt-agent: -m takes daybreak, astra or astra2" >&2; exit 2 ;;
 esac
 case "$effort" in
@@ -86,8 +86,8 @@ envs=(
   "ANTHROPIC_MODEL=$slug-$effort"
   "API_TIMEOUT_MS=${API_TIMEOUT_MS:-600000}"
   "CLAUDE_CODE_AUTO_COMPACT_WINDOW=$window"
+  "CLAUDE_CODE_MAX_CONTEXT_TOKENS=$window"
 )
-if [ -n "$ctx" ]; then envs+=("CLAUDE_CODE_MAX_CONTEXT_TOKENS=$ctx"); fi
 
 echo "[gpt-agent] model=$slug-$effort tools=$tools autocompact=$window" >&2
 # The brief goes in on stdin, and extra arguments go before --allowedTools,

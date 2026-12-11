@@ -5,7 +5,7 @@
     powershell -ExecutionPolicy Bypass -File install\install-claude-code.ps1
   Existing files are moved aside before being replaced:
     skill folder -> ~/.claude/skill-backups/<stamp>/gpt-build-harness
-    agent and rule files -> <name>.bak-<stamp> next to the original
+    agent, rule and hook files -> <name>.bak-<stamp> next to the original
 #>
 $ErrorActionPreference = 'Stop'
 $root   = Split-Path -Parent $MyInvocation.MyCommand.Path   # .../gpt-build-harness/install
@@ -48,25 +48,67 @@ New-Item -ItemType Directory -Force -Path $rulesDst | Out-Null
 Set-AsideFile (Join-Path $rulesDst 'gpt-workers.md')
 Copy-Item (Join-Path $pkg 'rules\gpt-workers.md') $rulesDst -Force
 
+# SessionStart guard (enabled only after the user merges the settings below)
+$hooksDst = Join-Path $claude 'hooks'
+New-Item -ItemType Directory -Force -Path $hooksDst | Out-Null
+Set-AsideFile (Join-Path $hooksDst 'context_1m_guard.py')
+Copy-Item (Join-Path $pkg 'tools\hooks\context_1m_guard.py') $hooksDst -Force
+
 Write-Host "[gpt-build-harness] installed:"
 Write-Host "  - skills\gpt-build-harness (SKILL.md, references\routing.md, references\pitfalls.md, references\cloud.md)"
 Write-Host "  - agents\gpt-worker.md, agents\astra-worker.md, agents\astra2-worker.md"
 Write-Host "  - rules\gpt-workers.md"
+Write-Host "  - hooks\context_1m_guard.py (requires Python 3.8+ on PATH as python)"
 Write-Host ""
-Write-Host "Merge this into ~/.claude/settings.json. List every @effort form you use:"
+Write-Host "Merge this into ~/.claude/settings.json, preserving other settings and hooks."
+Write-Host "Append the guard to SessionStart only once. List every @effort form you use:"
 Write-Host "a form missing from availableModels is silently replaced by a Claude model."
 Write-Host @'
+{
   "availableModels": [
-    "opus", "sonnet", "haiku",
-    "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@max",
+    "opus", "sonnet", "haiku", "claude-mythos-5-2", "claude-mythos-5-1",
     "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
-    "gpt-6.2-astra", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max"
+    "gpt-6.2-astra", "gpt-6.2-astra@high", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max",
+    "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@xhigh", "gpt-daybreak-blue@max"
   ],
   "modelPicker": {
     "options": [
-      { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" },
-      { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" }
+      { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" },
+      { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
     ]
+  },
+  "autoCompactWindow": 1000000,
+  "modelSettings": {
+    "claude-opus-5-5": { "autoCompactWindow": 1000000 },
+    "claude-opus-5-5@high": { "autoCompactWindow": 1000000 },
+    "claude-opus-5-5@xhigh": { "autoCompactWindow": 1000000 },
+    "claude-opus-5-5@max": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-2": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-2@high": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-2@xhigh": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-2@max": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-1": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-1@high": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-1@xhigh": { "autoCompactWindow": 1000000 },
+    "claude-mythos-5-1@max": { "autoCompactWindow": 1000000 },
+    "gpt-6.3-astra": { "autoCompactWindow": 1000000 },
+    "gpt-6.3-astra@high": { "autoCompactWindow": 1000000 },
+    "gpt-6.3-astra@xhigh": { "autoCompactWindow": 1000000 },
+    "gpt-6.3-astra@max": { "autoCompactWindow": 1000000 },
+    "gpt-6.2-astra": { "autoCompactWindow": 1000000 },
+    "gpt-6.2-astra@high": { "autoCompactWindow": 1000000 },
+    "gpt-6.2-astra@xhigh": { "autoCompactWindow": 1000000 },
+    "gpt-6.2-astra@max": { "autoCompactWindow": 1000000 },
+    "gpt-daybreak-blue": { "autoCompactWindow": 1000000 },
+    "gpt-daybreak-blue@high": { "autoCompactWindow": 1000000 },
+    "gpt-daybreak-blue@xhigh": { "autoCompactWindow": 1000000 },
+    "gpt-daybreak-blue@max": { "autoCompactWindow": 1000000 }
+  },
+  "hooks": {
+    "SessionStart": [{ "hooks": [
+      { "type": "command", "command": "python \"$HOME/.claude/hooks/context_1m_guard.py\"" }
+    ] }]
   }
+}
 '@
-Write-Host "Then start a NEW Claude Code session: agent definitions are read once per session."
+Write-Host "Then start a NEW Claude Code session: agent definitions and availableModels are read at startup."
