@@ -26,7 +26,9 @@ A marker on the first line of a brief overrides model and effort for that call o
 [[gpt: <model>@<effort>]]
 ```
 
-Short names come from `aliases` in the config: `daybreak`, `astra` and `astra2`.
+Short names come from `aliases` in the config: `daybreak`, `astra` and `astra2`. `daybreak` names `gpt-5.6-sol`.
+
+Daybreak is not a model but an access program asked for with the header `x-codex-cyber-access-program: daybreak_blue`, and the router does not send it (0.12.88). Through the router `gpt-5.6-sol` therefore runs under the standard program. See `pitfalls.md`.
 
 ## Making a model selectable
 

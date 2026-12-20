@@ -1,5 +1,5 @@
 <#
-  gpt-build-harness 1.1.0: install into Claude Code (global ~/.claude).
+  gpt-build-harness 1.2.0: install into Claude Code (global ~/.claude).
   Needs ClaudeRipple installed and routing first: https://github.com/PBJ-2/clauderipple
   Run from the unzipped release package:
     powershell -ExecutionPolicy Bypass -File install\install-claude-code.ps1
@@ -63,18 +63,20 @@ Write-Host ""
 Write-Host "Merge this into ~/.claude/settings.json, preserving other settings and hooks."
 Write-Host "Append the guard to SessionStart only once. List every @effort form you use:"
 Write-Host "a form missing from availableModels is silently replaced by a Claude model."
+Write-Host "Replace every gpt-daybreak-blue entry (settings.json and the router's aliases and"
+Write-Host "cli.extraModels) with gpt-5.6-sol: the old slug answers 400 since 2026-12-20."
 Write-Host @'
 {
   "availableModels": [
     "opus", "sonnet", "haiku", "claude-mythos-5-2", "claude-mythos-5-1",
     "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
     "gpt-6.2-astra", "gpt-6.2-astra@high", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max",
-    "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@xhigh", "gpt-daybreak-blue@max"
+    "gpt-5.6-sol", "gpt-5.6-sol@high", "gpt-5.6-sol@xhigh", "gpt-5.6-sol@max"
   ],
   "modelPicker": {
     "options": [
       { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" },
-      { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
+      { "model": "gpt-5.6-sol@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
     ]
   },
   "autoCompactWindow": 1000000,
@@ -99,10 +101,10 @@ Write-Host @'
     "gpt-6.2-astra@high": { "autoCompactWindow": 1000000 },
     "gpt-6.2-astra@xhigh": { "autoCompactWindow": 1000000 },
     "gpt-6.2-astra@max": { "autoCompactWindow": 1000000 },
-    "gpt-daybreak-blue": { "autoCompactWindow": 1000000 },
-    "gpt-daybreak-blue@high": { "autoCompactWindow": 1000000 },
-    "gpt-daybreak-blue@xhigh": { "autoCompactWindow": 1000000 },
-    "gpt-daybreak-blue@max": { "autoCompactWindow": 1000000 }
+    "gpt-5.6-sol": { "autoCompactWindow": 1000000 },
+    "gpt-5.6-sol@high": { "autoCompactWindow": 1000000 },
+    "gpt-5.6-sol@xhigh": { "autoCompactWindow": 1000000 },
+    "gpt-5.6-sol@max": { "autoCompactWindow": 1000000 }
   },
   "hooks": {
     "SessionStart": [{ "hooks": [

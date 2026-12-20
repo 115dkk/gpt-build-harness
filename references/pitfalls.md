@@ -4,8 +4,13 @@ Everything here was stepped on. Items that only described the old relay, the old
 
 ## Model slugs
 
-**The model slug is `gpt-daybreak-blue` (measured 2026-08-19).**
-Variants with a version prefix, `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak`, return HTTP 400. Only the bare slug returns 200.
+**Daybreak Blue is an access program, not a slug (measured 2026-12-20).**
+OpenAI retired the `gpt-daybreak-blue-latest` and `gpt-daybreak-red-latest` aliases on 2026-12-18. On 2026-12-20 `gpt-daybreak-blue`, `gpt-daybreak-blue-latest`, `gpt-daybreak-red` and `gpt-daybreak-red-latest` all returned 400 `model_not_found`. Daybreak is asked for per request with the header `x-codex-cyber-access-program`, which Codex CLI 0.179.0 sends for `-c daybreak=true`. With `daybreak_blue`, `gpt-5.6-sol` and `gpt-6-sol` returned 200, while `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.1-sol` and `gpt-6.2-sol` returned 403 `Daybreak isn't available for this model`. `daybreak_red` returned 403 `The requested Cyber access program is not authorized for this workspace`, and any other value 400 listing `standard`, `daybreak_blue` and `daybreak_red`. The catalog at `GET https://chatgpt.com/backend-api/codex/models?client_version=0.179.0` lists the programs per model under `available_access_programs.cyber`. 5.6 Sol is the Daybreak model by the owner's order (6 Sol's output is poor).
+
+**A 200 does not show Daybreak was on.** `gpt-5.6-sol` answers 200 with or without the header, so a smoke test passes even when the header is missing. The cloud proxy's log line says `->gpt-5.6-sol+daybreak_blue` when it sent the header. To prove it end to end, run a copy of the proxy with the value changed to `daybreak_red`: it must return the 403 above.
+
+**The old slug was `gpt-daybreak-blue` (measured 2026-08-19, retired 2026-12-20).**
+Variants with a version prefix, `gpt-5.6-daybreak-blue` and `gpt-5.6-daybreak`, returned HTTP 400. Only the bare slug returned 200.
 
 **ASTRA's slug is `gpt-6.3-astra`. Upgrade Codex before treating a new slug as invalid.**
 On 2026-12-12, a live call with a ChatGPT login on Codex CLI 0.166.0 failed with `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`. A nonexistent slug gives the same message. The model answered after an upgrade to 0.177.1, the minimum OpenAI documents for this model with ChatGPT authentication. If you set `GPT_CODEX_VERSION` on the cloud proxy, use 0.177.1 or later.
@@ -19,6 +24,9 @@ Model validation happens before the quota check. Measured 2026-09-18 on the same
 ## Router gaps
 
 Three were reported on 2026-09-17 after reading the router's source, and all three were fixed within two days. A fourth, found by being bitten by it on 2026-09-19, was fixed the next day.
+
+**The router does not send Daybreak's access-program header (open, 2026-12-20).**
+Neither the 115dkk fork at 0.12.34 nor the npm release 0.12.88 mentions `x-codex-cyber-access-program` or Daybreak. The `gpt-` direct rule forwards `gpt-5.6-sol` unchanged, so `Agent(gpt-worker)` gets 5.6 Sol under the standard program. A `routes` entry cannot stand in: the direct rule is checked before `routes`, so a route keyed by a `gpt-` id is never reached.
 
 **Long tool names: fixed, but check which build you are on.**
 A Responses function name must match `^[a-zA-Z0-9_-]{1,64}$`, and one bad name fails the whole request rather than that one tool. Claude Code names MCP tools `mcp__<server>__<tool>`, and a claude.ai connector's server name is a UUID, so the prefix alone eats 43 characters. The router now mangles every name it has to touch (first 55 of the sanitised name plus `_` and 8 hex of sha256 of the original, so `a.b` and `a-b` cannot collide) and restores it on the inbound `function_call`. Names already inside the constraint pass untouched, so a session with no MCP tools produces byte-identical output and the cache prefix does not move. Issue #1, closed. **Shipped in 0.3.0 (2026-09-23); 0.2.0 does not have it.**

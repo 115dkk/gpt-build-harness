@@ -3,7 +3,7 @@ name: gpt-build-harness
 description: >-
   ChatGPT 구독 쿼터로 실행하는 GPT 워커의 운용 지침입니다. ASTRA(gpt-6.3-astra)는
   백엔드 구현, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그와 감사를
-  맡습니다. Daybreak Blue(gpt-daybreak-blue)는 예비 백엔드 워커입니다.
+  맡습니다. Daybreak Blue(gpt-5.6-sol에 daybreak_blue 접근 프로그램)는 예비 백엔드 워커입니다.
   ASTRA2(gpt-6.2-astra)는 막다른 길(정석적인 해법을 다 써 봤는데도 풀리지 않아,
   상상하기 어려울 만큼 괴상하지만 실제로 통하는 해법이 필요할 때)과
   단 하나의 지표만 중요할 때(반드시 더 최적화해야 하는 상황처럼 속도, 메모리,
@@ -33,7 +33,7 @@ GPT를 잡부로 붙여 구현과 검증을 맡기십시오. Claude는 아키텍
 
 **백엔드 구현과 테스트, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그와 감사는 ASTRA에게 먼저 맡기십시오.** 2026-12-12 기준으로 GPT-6.3 Astra가 Daybreak Blue보다 구독 쿼터를 덜 씁니다. ASTRA가 작업 내용을 이유로 거절하거나 같은 백엔드 작업서로 두 번 실패했을 때만 그 작업서를 Daybreak에게 넘기십시오. 첫 줄에 ASTRA를 지정한 표식이 있으면 먼저 빼십시오. 그 밖에는 ASTRA의 백엔드 작업에 대해 다른 의견이 필요할 때만 Daybreak에게 읽기 권한을 주고 검토를 맡기십시오. 화면은 Opus 5.5에게 맡기고 ASTRA2는 아래 두 경우에만 부르십시오.
 
-- **Daybreak Blue의 슬러그는 `gpt-daybreak-blue`이며 버전 접두사가 없습니다.** 2026-08-19에 codex responses 백엔드로 확인했습니다. `gpt-5.6-daybreak-blue`와 `gpt-5.6-daybreak`는 HTTP 400을, `gpt-daybreak-blue`만 200을 반환합니다. GPT-5.6 Sol의 튜닝판으로, 현재는 예비 백엔드 워커입니다.
+- **Daybreak Blue는 `gpt-5.6-sol`에 `daybreak_blue` 접근 프로그램을 붙인 것입니다(2026-12-20부터).** OpenAI가 2026-12-18에 `gpt-daybreak-blue-latest`와 `gpt-daybreak-red-latest` 별칭을 폐기했고, 2026-12-20에는 별칭이 아닌 `gpt-daybreak-blue`(2026-08-19 실측, GPT-5.6 Sol의 튜닝판)도 400 `model_not_found`를 반환했습니다. 이제 Daybreak는 요청마다 `x-codex-cyber-access-program: daybreak_blue` 헤더로 켜는 접근 프로그램입니다. 이 헤더를 받는 모델 가운데 사용자 지시에 따라 5.6 Sol을 씁니다. 6 Sol은 결과물의 품질이 나쁩니다. ASTRA와 6.1 이후의 Sol은 이 헤더를 붙이면 403을 반환합니다. 클라우드 프록시는 헤더를 보내지만 ClaudeRipple 0.12.88은 보내지 않으므로, 라우터를 거치는 워커는 5.6 Sol을 일반 접근으로 실행합니다. 자세한 내용은 `references/pitfalls_ko.md`에 있습니다.
 - **ASTRA의 슬러그는 `gpt-6.3-astra`입니다.** 2026-12-12에 ChatGPT 계정으로 로그인한 Codex CLI 0.166.0에서 호출하자 `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`라는 오류가 났습니다. 없는 슬러그를 써도 같은 오류가 납니다. 0.177.1로 업데이트하자 모델이 답했습니다. OpenAI 문서에 따르면 ChatGPT 계정으로 이 모델을 쓰려면 Codex CLI 0.177.1 이상이 필요합니다. 새 모델의 슬러그가 틀렸다고 판단하기 전에 Codex부터 업데이트하십시오. 클라우드 프록시에서 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
 - **ASTRA2의 슬러그는 `gpt-6.2-astra`, effort는 `xhigh`입니다.** 2026-11-18에 등록했으며, 막다른 길(정석적인 해법을 다 써 봤는데도 풀리지 않아, 상상하기 어려울 만큼 괴상하지만 실제로 통하는 해법이 필요할 때)과 단 하나의 지표만 중요할 때(반드시 더 최적화해야 하는 상황처럼 속도, 메모리, 크기 같은 숫자 하나를 더 올려야 할 때)에만 부릅니다. 일반적인 작업에는 절대 부르지 마십시오(2026-11-30 현장 보고에 따른 2026-12-01 사용자 결정). 수치 목표와 평가 방법을 주면 사람보다 수치를 더 잘 개선하지만, 글은 앞뒤가 맞지 않습니다. 따라서 Claude가 보고를 읽고 다시 측정하며, 사용자는 ASTRA2와 직접 대화하지 않습니다. 정석에서 벗어난 시도를 하라고 명시하면 기발한 해법을 찾습니다. 작업서 작성법은 에이전트 파일 `astra2-worker.md`와 위임 방침에 있습니다.
 - **effort는 `high`가 기본이며 가장 쓸 만합니다.** `high`, `xhigh`, `max` 셋을 쓰고, `low`와 `medium`은 쓰지 않습니다. Daybreak의 `max`는 도저히 풀기 어려운 문제에만 씁니다. ASTRA는 high보다 높은 두 값도 허용하지만 **아직 측정하지 않았습니다.** 필요성을 판단해서 바꾸고 결과를 보고하십시오.
@@ -53,7 +53,7 @@ ASTRA를 바꾸려면 `config.json`에서 `aliases.astra`와 `cli.extraModels`�
 
 Opus 5.5는 별도의 에이전트 정의가 필요 없습니다. Agent 도구의 `model` 인자에 `"opus"`를 쓰면 최신 Opus를 따릅니다. 2026-09-25 실측에서는 `claude-opus-5-5`로 요청을 보냈습니다. 메인 세션이 직접 그리지 않을 화면은 `Agent(subagent_type: "general-purpose", model: "opus")`로 맡기십시오. 이 인자는 에이전트 파일의 `model:`보다 우선하므로, 아래 쿼터 소진 시 대체 호출에도 씁니다.
 
-**클라우드 세션(claude.ai/code)에서는 이 방식으로 라우팅하지 못합니다.** 그곳에는 라우터가 없고 호스트가 API 연결을 관리하므로, `Agent(gpt-worker)`를 호출하면 알림 없이 Claude로 실행합니다. 대신 Bash에서 `gpt-agent brief.md`로 ASTRA를 부르십시오. 예비 워커는 `gpt-agent -m daybreak brief.md`로, ASTRA2는 `gpt-agent -m astra2 brief.md`로 부르십시오. 자식 프로세스 `claude -p`는 로컬 프록시를 거치며, ChatGPT 액세스 토큰은 환경의 네트워크 시크릿으로 보관합니다. 설치, 호출과 실패 시 대처법은 `references/cloud.md`에 있습니다. 클라우드 세션에서 처음 위임하기 전에 읽으십시오.
+**클라우드 세션(claude.ai/code)에서는 이 방식으로 라우팅하지 못합니다.** 그곳에는 라우터가 없고 호스트가 API 연결을 관리하므로, `Agent(gpt-worker)`를 호출하면 알림 없이 Claude로 실행합니다. 대신 Bash에서 `gpt-agent brief.md`로 ASTRA를 부르십시오. 예비 워커는 `gpt-agent -m daybreak brief.md`로(지금 Daybreak가 접근 프로그램을 켜고 도는 곳은 여기뿐입니다), ASTRA2는 `gpt-agent -m astra2 brief.md`로 부르십시오. 자식 프로세스 `claude -p`는 로컬 프록시를 거치며, ChatGPT 액세스 토큰은 환경의 네트워크 시크릿으로 보관합니다. 설치, 호출과 실패 시 대처법은 `references/cloud.md`에 있습니다. 클라우드 세션에서 처음 위임하기 전에 읽으십시오.
 
 ## 쿼터를 다 썼을 때
 

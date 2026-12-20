@@ -28,7 +28,9 @@ effort는 id에 `@high`, `@xhigh`, `@max`로 붙이십시오. 엔드포인트가
 [[gpt: <model>@<effort>]]
 ```
 
-짧은 이름 `daybreak`, `astra`, `astra2`는 설정의 `aliases`에서 가져옵니다.
+짧은 이름 `daybreak`, `astra`, `astra2`는 설정의 `aliases`에서 가져옵니다. `daybreak`는 `gpt-5.6-sol`을 가리킵니다.
+
+Daybreak는 모델이 아니라 `x-codex-cyber-access-program: daybreak_blue` 헤더로 켜는 접근 프로그램이며, 라우터(0.12.88)는 이 헤더를 보내지 않습니다. 그래서 라우터를 거치면 `gpt-5.6-sol`은 일반 접근으로 실행합니다. 자세한 내용은 `pitfalls_ko.md`에 있습니다.
 
 ## 모델을 선택할 수 있게 등록하기
 

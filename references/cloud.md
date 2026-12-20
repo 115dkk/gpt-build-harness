@@ -47,7 +47,8 @@ A `gpt-agent` child is a plain `claude -p`, so the instructions in the agent fil
 
 ## When something fails
 
-- Run `gpt-check` first. `OK` means the credential works and the problem is elsewhere.
+- Run `gpt-check` first. `OK` means the credential works and the problem is elsewhere. It asks ASTRA by default; `gpt-check gpt-5.6-sol` also checks Daybreak access.
+- `-m daybreak` runs `gpt-5.6-sol`, and the proxy adds `x-codex-cyber-access-program: daybreak_blue` to that model only. Its log line then reads `->gpt-5.6-sol+daybreak_blue`; a line without `+daybreak_blue` comes from a proxy older than this kit, so stop it and let `gpt-agent` start a fresh one. A 403 `Daybreak isn't available for this model` or `... not authorized for this workspace` means the model or the account lost Daybreak: see `pitfalls.md`.
 - 401 `token_expired` from `gpt-check` or a worker: refresh the network secret.
 - The proxy log is `/tmp/gpt-proxy-8788.log`: one `req model=... effort=...` line per request, and the upstream status when a call fails.
 - If an upstream 400 names the model, check the Codex version before changing the slug. The proxy sends no `version` header by default. If you set `GPT_CODEX_VERSION` for ASTRA (`gpt-6.3-astra`), use 0.177.1 or later.

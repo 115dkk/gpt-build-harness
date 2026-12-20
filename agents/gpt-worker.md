@@ -1,13 +1,13 @@
 ---
 name: gpt-worker
 description: >-
-  Daybreak Blue (gpt-daybreak-blue) is the fallback backend labourer.
+  Daybreak Blue (GPT-5.6 Sol, gpt-5.6-sol) is the fallback backend labourer.
   Start with `astra-worker`. Call Daybreak with the same backend brief only
   if ASTRA refuses it on content grounds or fails twice on that brief, or
   ask for a read-only second opinion on ASTRA's backend work. It reads,
   edits, searches and runs commands directly. Effort is high by default (the
-  gpt-daybreak-blue@high in the frontmatter), and only when the problem is
-  hopelessly hard is it swapped to gpt-daybreak-blue@max; no other effort is
+  gpt-5.6-sol@high in the frontmatter), and only when the problem is
+  hopelessly hard is it swapped to gpt-5.6-sol@max; no other effort is
   used. Daybreak is an excellent backend practitioner and auditor but
   struggles to hold the whole context, so the caller (Claude) has to settle
   architecture and planning firmly and hand them over as the task.
@@ -26,7 +26,13 @@ description: >-
   child `claude -p` and no proxy session to arrange. If its output reads like
   Claude wrote it, the slug is missing from `availableModels` in
   `~/.claude/settings.json` and the model was substituted in silence.
-model: gpt-daybreak-blue@high
+  Since 2026-12-20 Daybreak is an access program, not a model, and
+  ClaudeRipple (0.12.88 and earlier) forwards gpt-5.6-sol without the
+  access-program header: through the router this worker runs 5.6 Sol under
+  the standard program, so it covers "ASTRA failed twice" but may refuse
+  what ASTRA refused on content grounds. `gpt-agent -m daybreak` in a cloud
+  session does send the header.
+model: gpt-5.6-sol@high
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
 ---
 

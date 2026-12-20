@@ -4,7 +4,8 @@
 #   gpt-agent [-m astra|daybreak|astra2] [-e high|xhigh|max] [-t TOOLS] [--bash] [-C DIR] BRIEF [-- CLAUDE_ARGS...]
 #
 #   BRIEF   a file holding the task brief, or - to read it from stdin
-#   -m      astra (gpt-6.3-astra, default), daybreak (gpt-daybreak-blue, fallback), astra2 (gpt-6.2-astra)
+#   -m      astra (gpt-6.3-astra, default), daybreak (gpt-5.6-sol, which gpt-proxy.mjs sends under
+#           the daybreak_blue access program; fallback), astra2 (gpt-6.2-astra)
 #   -e      effort; default high, and xhigh for astra2
 #   -t      allowed tools (default Read,Edit,Write,Grep,Glob,WebSearch,WebFetch);
 #           GPT_AGENT_EXTRA_TOOLS (comma-separated) is appended
@@ -47,7 +48,7 @@ brief="$1"; shift
 window=1000000
 case "$model" in
   astra)    slug=gpt-6.3-astra;    effort="${effort:-high}" ;;
-  daybreak) slug=gpt-daybreak-blue; effort="${effort:-high}" ;;
+  daybreak) slug=gpt-5.6-sol;      effort="${effort:-high}" ;;
   astra2)   slug=gpt-6.2-astra;    effort="${effort:-xhigh}" ;;
   *) echo "gpt-agent: -m takes daybreak, astra or astra2" >&2; exit 2 ;;
 esac

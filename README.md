@@ -9,7 +9,7 @@ Claude Code에서 별도의 API 요금 없이 ChatGPT **구독 쿼터**로 GPT �
 | 일꾼 | 모델 | 맡는 일 | 부르는 법 |
 |---|---|---|---|
 | ASTRA | `gpt-6.3-astra` | 백엔드 구현과 단위 테스트, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
-| Daybreak Blue | `gpt-daybreak-blue` | 백엔드 구현 대행과 ASTRA의 백엔드 작업에 대한 별도 검토 | `Agent(gpt-worker)` |
+| Daybreak Blue | `gpt-5.6-sol`에 `daybreak_blue` 접근 프로그램 | 백엔드 구현 대행과 ASTRA의 백엔드 작업에 대한 별도 검토 | `Agent(gpt-worker)` |
 | ASTRA2 | `gpt-6.2-astra` | 막다른 길에서 괴상하지만 통하는 해법을 찾는 일, 속도나 메모리처럼 숫자 하나만 중요한 최적화. 평범한 작업에는 부르지 않는다 | `Agent(astra2-worker)` |
 | Opus 5.5 | `claude-opus-5-5` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
 
@@ -22,6 +22,13 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
 - 웹(claude.ai/code)의 클라우드 세션: [cloud.md](references/cloud.md) ([한국어](references/cloud_ko.md))
 - 위임 방침: [gpt-workers.md](rules/gpt-workers.md) ([한국어](rules/gpt-workers_ko.md))
 - 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md) (한국어는 각 파일의 `_ko` 짝)
+
+## 1.2.0에서 바뀐 것
+
+- **Daybreak Blue를 `gpt-5.6-sol`로 옮겼다(2026-12-20).** OpenAI가 2026-12-18에 `gpt-daybreak-blue-latest`와 `gpt-daybreak-red-latest` 별칭을 폐기했고, 별칭이 아닌 `gpt-daybreak-blue`도 이제 400 `model_not_found`를 반환한다. Daybreak는 더 이상 모델이 아니라 일반 모델에 붙이는 접근 프로그램이며, 요청마다 `x-codex-cyber-access-program: daybreak_blue` 헤더로 켠다. 이 헤더를 받는 모델 가운데 5.6 Sol을 골랐다. 6 Sol은 결과물의 품질이 나쁘고, 예전 Daybreak Blue도 5.6 Sol을 튜닝한 판이었다. ASTRA와 6.1 이후의 Sol은 이 헤더를 붙이면 403을 반환한다.
+- **클라우드 프록시는 `gpt-5.6-sol` 요청에만 이 헤더를 붙인다.** 옛 이름 `gpt-daybreak-blue`로 요청해도 같은 호출로 바꿔 보낸다. `gpt-check`의 기본 모델은 ASTRA로 바꿨고, `gpt-check gpt-5.6-sol`은 Daybreak 권한까지 확인한다.
+- **라우터를 거치는 로컬 워커는 아직 Daybreak로 돌지 않는다.** ClaudeRipple 0.12.88은 `gpt-`로 시작하는 모델을 이름 그대로 보내고 접근 프로그램 헤더는 보내지 않는다. 그래서 `Agent(gpt-worker)`는 5.6 Sol을 일반 접근으로 실행하며, ASTRA가 작업 내용을 이유로 거절한 작업서는 이 워커도 거절할 수 있다. 라우터가 헤더를 보내기 전까지 그런 작업서는 클라우드 세션의 `gpt-agent -m daybreak`로 보내야 한다.
+- **설정을 다시 합쳐야 한다.** `settings.json`의 `availableModels`, `modelPicker`, `modelSettings`와 라우터 설정의 `aliases.daybreak`, `cli.extraModels`에 남은 `gpt-daybreak-blue`를 `gpt-5.6-sol`로 바꾸십시오. `availableModels`에 없는 모델은 알림 없이 Claude로 바뀐다.
 
 ## 1.1.0에서 바뀐 것
 
@@ -60,12 +67,12 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
    {
      "providers": { "chatgpt": { "type": "chatgpt", "auth": "borrow-codex", "defaultEffort": "high" } },
      "direct": [{ "prefix": "gpt-", "provider": "chatgpt" }],
-     "aliases": { "daybreak": "gpt-daybreak-blue", "astra": "gpt-6.3-astra", "astra2": "gpt-6.2-astra" },
+     "aliases": { "daybreak": "gpt-5.6-sol", "astra": "gpt-6.3-astra", "astra2": "gpt-6.2-astra" },
      "cli": {
        "extraModels": [
          { "model": "gpt-6.3-astra", "name": "ASTRA", "contextWindow": 1000000 },
          { "model": "gpt-6.2-astra", "name": "ASTRA2", "contextWindow": 1000000 },
-         { "model": "gpt-daybreak-blue", "name": "Daybreak Blue", "contextWindow": 1000000 }
+         { "model": "gpt-5.6-sol", "name": "Daybreak Blue", "contextWindow": 1000000 }
        ]
      }
    }
@@ -81,12 +88,12 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
        "opus", "sonnet", "haiku", "claude-mythos-5-2", "claude-mythos-5-1",
        "gpt-6.3-astra", "gpt-6.3-astra@high", "gpt-6.3-astra@xhigh", "gpt-6.3-astra@max",
        "gpt-6.2-astra", "gpt-6.2-astra@high", "gpt-6.2-astra@xhigh", "gpt-6.2-astra@max",
-       "gpt-daybreak-blue", "gpt-daybreak-blue@high", "gpt-daybreak-blue@xhigh", "gpt-daybreak-blue@max"
+       "gpt-5.6-sol", "gpt-5.6-sol@high", "gpt-5.6-sol@xhigh", "gpt-5.6-sol@max"
      ],
      "modelPicker": {
        "options": [
          { "model": "gpt-6.3-astra@high", "label": "ASTRA - high", "behavesAs": "claude-opus-5" },
-         { "model": "gpt-daybreak-blue@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
+         { "model": "gpt-5.6-sol@high", "label": "Daybreak Blue - high", "behavesAs": "claude-opus-5" }
        ]
      },
      "autoCompactWindow": 1000000,
@@ -111,10 +118,10 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
        "gpt-6.2-astra@high": { "autoCompactWindow": 1000000 },
        "gpt-6.2-astra@xhigh": { "autoCompactWindow": 1000000 },
        "gpt-6.2-astra@max": { "autoCompactWindow": 1000000 },
-       "gpt-daybreak-blue": { "autoCompactWindow": 1000000 },
-       "gpt-daybreak-blue@high": { "autoCompactWindow": 1000000 },
-       "gpt-daybreak-blue@xhigh": { "autoCompactWindow": 1000000 },
-       "gpt-daybreak-blue@max": { "autoCompactWindow": 1000000 }
+       "gpt-5.6-sol": { "autoCompactWindow": 1000000 },
+       "gpt-5.6-sol@high": { "autoCompactWindow": 1000000 },
+       "gpt-5.6-sol@xhigh": { "autoCompactWindow": 1000000 },
+       "gpt-5.6-sol@max": { "autoCompactWindow": 1000000 }
      },
      "hooks": {
        "SessionStart": [{ "hooks": [

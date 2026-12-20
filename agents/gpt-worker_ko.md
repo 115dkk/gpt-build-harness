@@ -1,12 +1,12 @@
 ---
 name: gpt-worker
 description: >-
-  Daybreak Blue(gpt-daybreak-blue, GPT-5.6 Sol의 새 튜닝판)가 직접 도구를 쓰는
+  Daybreak Blue(GPT-5.6 Sol, gpt-5.6-sol)가 직접 도구를 쓰는
   예비 백엔드 워커입니다. ASTRA가 작업 내용을 이유로 거절하거나 같은 작업서로
   두 번 실패했을 때만 그 작업서를 Daybreak에게 넘기십시오. ASTRA가 구현한
   백엔드에 대해 다른 의견이 필요할 때는 검토만 맡기십시오.
-  effort는 high가 기본입니다(frontmatter의 gpt-daybreak-blue@high).
-  도저히 풀기 어려운 문제에서만 gpt-daybreak-blue@max로 바꾸며,
+  effort는 high가 기본입니다(frontmatter의 gpt-5.6-sol@high).
+  도저히 풀기 어려운 문제에서만 gpt-5.6-sol@max로 바꾸며,
   다른 effort는 쓰지 않습니다. Daybreak는 백엔드 구현과 감사를 아주 잘하지만
   전체 맥락을 고려하는 데 어려움이 있습니다. 따라서 호출자(Claude)가 아키텍처와
   기획을 확정해 과제로 넘겨야 합니다.
@@ -25,7 +25,12 @@ description: >-
   별도의 프록시 세션을 준비할 필요가 없습니다. 결과물을 Claude가 쓴 듯하면
   `~/.claude/settings.json`의 `availableModels`에 슬러그가 없어
   알림 없이 다른 모델로 바뀐 것입니다.
-model: gpt-daybreak-blue@high
+  2026-12-20부터 Daybreak는 모델이 아니라 접근 프로그램입니다. ClaudeRipple(0.12.88까지)은
+  gpt-5.6-sol을 접근 프로그램 헤더 없이 보내므로, 라우터를 거치면 이 워커는 5.6 Sol을
+  일반 접근으로 실행합니다. 그래서 'ASTRA가 두 번 실패한 작업'은 맡을 수 있지만,
+  ASTRA가 작업 내용을 이유로 거절한 작업은 이 워커도 거절할 수 있습니다.
+  클라우드 세션의 `gpt-agent -m daybreak`는 헤더를 보냅니다.
+model: gpt-5.6-sol@high
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
 ---
 
