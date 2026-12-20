@@ -1,5 +1,5 @@
 <#
-  gpt-build-harness 1.2.0: install into Claude Code (global ~/.claude).
+  gpt-build-harness 1.3.0: install into Claude Code (global ~/.claude).
   Needs ClaudeRipple installed and routing first: https://github.com/PBJ-2/clauderipple
   Run from the unzipped release package:
     powershell -ExecutionPolicy Bypass -File install\install-claude-code.ps1

@@ -18,7 +18,7 @@ Add one line to the environment's setup script:
 curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash
 ```
 
-It installs `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent` and `/opt/gbh/gpt-check` and links the two commands into `/usr/local/bin`. Prefix `GBH_REF=v1.1.0` to the `bash` to pin a tag. The setup script needs raw.githubusercontent.com; chatgpt.com is reachable at any network level once it holds a secret. The script runs when the environment's cache is rebuilt (the script or the network settings change, or about every seven days), not on every session.
+It installs `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent` and `/opt/gbh/gpt-check` and links the two commands into `/usr/local/bin`. Prefix `GBH_REF=<tag>` to the `bash` to pin a tag; Daybreak needs v1.3.0 or later. The setup script needs raw.githubusercontent.com; chatgpt.com is reachable at any network level once it holds a secret. The script runs when the environment's cache is rebuilt (the script or the network settings change, or about every seven days), not on every session.
 
 ## Context window: 1M, guarded
 

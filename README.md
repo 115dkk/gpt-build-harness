@@ -23,7 +23,7 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
 - 위임 방침: [gpt-workers.md](rules/gpt-workers.md) ([한국어](rules/gpt-workers_ko.md))
 - 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md) (한국어는 각 파일의 `_ko` 짝)
 
-## 1.2.0에서 바뀐 것
+## 1.3.0에서 바뀐 것
 
 - **Daybreak Blue를 `gpt-5.6-sol`로 옮겼다(2026-12-20).** OpenAI가 2026-12-18에 `gpt-daybreak-blue-latest`와 `gpt-daybreak-red-latest` 별칭을 폐기했고, 별칭이 아닌 `gpt-daybreak-blue`도 이제 400 `model_not_found`를 반환한다. Daybreak는 더 이상 모델이 아니라 일반 모델에 붙이는 접근 프로그램이며, 요청마다 `x-codex-cyber-access-program: daybreak_blue` 헤더로 켠다. 이 헤더를 받는 모델 가운데 5.6 Sol을 골랐다. 6 Sol은 결과물의 품질이 나쁘고, 예전 Daybreak Blue도 5.6 Sol을 튜닝한 판이었다. ASTRA와 6.1 이후의 Sol은 이 헤더를 붙이면 403을 반환한다.
 - **클라우드 프록시는 `gpt-5.6-sol` 요청에만 이 헤더를 붙인다.** 옛 이름 `gpt-daybreak-blue`로 요청해도 같은 호출로 바꿔 보낸다. `gpt-check`의 기본 모델은 ASTRA로 바꿨고, `gpt-check gpt-5.6-sol`은 Daybreak 권한까지 확인한다.

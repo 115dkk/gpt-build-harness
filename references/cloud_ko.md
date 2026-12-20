@@ -20,7 +20,7 @@ Claude Code 클라우드 세션에서는 ClaudeRipple 라우터가 돌지 않고
 curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash
 ```
 
-이 스크립트는 `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent`, `/opt/gbh/gpt-check`를 설치하고 두 명령의 링크를 `/usr/local/bin`에 만듭니다. 태그를 고정하려면 `bash` 앞에 `GBH_REF=v1.1.0`을 붙이십시오. 설치 스크립트는 raw.githubusercontent.com에 접속할 수 있어야 합니다. chatgpt.com에 시크릿을 등록하면 네트워크 제한 설정에 관계없이 그 호스트에 접속할 수 있습니다. 스크립트는 세션마다 실행하지 않고 환경 캐시를 다시 만들 때 실행합니다. 스크립트나 네트워크 설정을 바꾸면 캐시를 다시 만들며, 바꾸지 않아도 약 7일마다 다시 만듭니다.
+이 스크립트는 `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent`, `/opt/gbh/gpt-check`를 설치하고 두 명령의 링크를 `/usr/local/bin`에 만듭니다. 태그를 고정하려면 `bash` 앞에 `GBH_REF=<태그>`를 붙이십시오. Daybreak를 쓰려면 v1.3.0 이상이어야 합니다. 설치 스크립트는 raw.githubusercontent.com에 접속할 수 있어야 합니다. chatgpt.com에 시크릿을 등록하면 네트워크 제한 설정에 관계없이 그 호스트에 접속할 수 있습니다. 스크립트는 세션마다 실행하지 않고 환경 캐시를 다시 만들 때 실행합니다. 스크립트나 네트워크 설정을 바꾸면 캐시를 다시 만들며, 바꾸지 않아도 약 7일마다 다시 만듭니다.
 
 ## 자동 압축 기준을 100만 토큰으로 유지하는 법
 
