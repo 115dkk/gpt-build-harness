@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gpt-check: does the ChatGPT access token reach the codex backend from this cloud session?
 #
-#   gpt-check [MODEL]      (default gpt-daybreak-blue)
+#   gpt-check [MODEL]      (default gpt-6.3-astra; gpt-check gpt-5.6-sol also checks Daybreak access)
 #
 # Sends one tiny request carrying no credentials of its own; the environment's network
 # secret for chatgpt.com adds the access token outside the VM. 200 means GPT workers
@@ -9,16 +9,20 @@
 # fresh one into the network secret in the environment's settings.
 set -uo pipefail
 
-model="${1:-gpt-daybreak-blue}"
+model="${1:-gpt-6.3-astra}"
+# Daybreak Blue is an access program, not a model (2026-12-20): the same header gpt-proxy.mjs
+# sends for gpt-5.6-sol. A 403 then means the account or the model lacks Daybreak.
+program=()
+[ "$model" = gpt-5.6-sol ] && program=(-H 'x-codex-cyber-access-program: daybreak_blue')
 body=$(printf '{"model":"%s","instructions":"Reply with OK.","input":[{"role":"user","content":[{"type":"input_text","text":"ping"}]}],"stream":true,"store":false}' "$model")
 out=$(curl -sS -m 60 -w '\nHTTP %{http_code}' \
   -H 'Content-Type: application/json' -H 'Accept: text/event-stream' \
-  -H 'OpenAI-Beta: responses=experimental' -H 'originator: codex_cli_rs' \
+  -H 'OpenAI-Beta: responses=experimental' -H 'originator: codex_cli_rs' "${program[@]}" \
   -d "$body" https://chatgpt.com/backend-api/codex/responses 2>&1)
 code=$(printf '%s' "$out" | tail -n 1 | sed 's/^HTTP //')
 
 case "$code" in
-  200) echo "gpt-check: OK, $model answered" ;;
+  200) echo "gpt-check: OK, $model answered${program:+ under Daybreak Blue}" ;;
   401) echo "gpt-check: HTTP 401, the access token in the network secret is missing or expired"
        printf '%s' "$out" | head -c 300; echo; exit 1 ;;
   *)   echo "gpt-check: HTTP $code"

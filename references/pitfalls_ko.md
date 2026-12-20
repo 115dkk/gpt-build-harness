@@ -6,8 +6,13 @@
 
 ## 모델 슬러그
 
-**모델 슬러그는 `gpt-daybreak-blue`입니다(2026-08-19 실측).**
-버전 접두사가 있는 `gpt-5.6-daybreak-blue`와 `gpt-5.6-daybreak`는 HTTP 400을 반환합니다. 접두사가 없는 슬러그만 200을 반환합니다.
+**Daybreak Blue는 슬러그가 아니라 접근 프로그램입니다(2026-12-20 실측).**
+OpenAI가 2026-12-18에 `gpt-daybreak-blue-latest`와 `gpt-daybreak-red-latest` 별칭을 폐기했습니다. 2026-12-20에는 `gpt-daybreak-blue`, `gpt-daybreak-blue-latest`, `gpt-daybreak-red`, `gpt-daybreak-red-latest`가 모두 400 `model_not_found`를 반환했습니다. Daybreak는 요청마다 `x-codex-cyber-access-program` 헤더로 켭니다. Codex CLI 0.179.0이 `-c daybreak=true`일 때 보내는 헤더입니다. 값을 `daybreak_blue`로 주면 `gpt-5.6-sol`과 `gpt-6-sol`은 200을, `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.2-sol`은 403 `Daybreak isn't available for this model`을 반환했습니다. `daybreak_red`는 403 `The requested Cyber access program is not authorized for this workspace`를, 그 밖의 값은 `standard`, `daybreak_blue`, `daybreak_red`를 나열한 400을 반환했습니다. 모델마다 받는 프로그램은 `GET https://chatgpt.com/backend-api/codex/models?client_version=0.179.0` 카탈로그의 `available_access_programs.cyber`에 있습니다. 사용자 지시에 따라 Daybreak에는 5.6 Sol을 씁니다(6 Sol은 결과물의 품질이 나쁩니다).
+
+**200이 나왔다고 Daybreak가 켜진 것은 아닙니다.** `gpt-5.6-sol`은 헤더가 있든 없든 200을 반환하므로, 헤더가 빠져도 간단한 확인은 통과합니다. 클라우드 프록시가 헤더를 보냈다면 로그에 `->gpt-5.6-sol+daybreak_blue`가 남습니다. 끝까지 확인하려면 값을 `daybreak_red`로 바꾼 프록시 사본을 띄우십시오. 위의 403이 나와야 합니다.
+
+**예전 슬러그는 `gpt-daybreak-blue`였습니다(2026-08-19 실측, 2026-12-20 폐기).**
+버전 접두사가 있는 `gpt-5.6-daybreak-blue`와 `gpt-5.6-daybreak`는 HTTP 400을 반환했습니다. 접두사가 없는 슬러그만 200을 반환했습니다.
 
 **ASTRA의 슬러그는 `gpt-6.3-astra`입니다. 새 모델의 슬러그가 틀렸다고 판단하기 전에 Codex부터 업데이트하십시오.**
 2026-12-12에 ChatGPT 계정으로 로그인한 Codex CLI 0.166.0에서 호출하자 `The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account`라는 오류가 났습니다. 없는 슬러그를 써도 같은 오류가 납니다. 0.177.1로 업데이트하자 모델이 답했습니다. OpenAI 문서에 따르면 ChatGPT 계정으로 이 모델을 쓰려면 Codex CLI 0.177.1 이상이 필요합니다. 클라우드 프록시에서 `GPT_CODEX_VERSION`을 지정한다면 0.177.1 이상으로 설정하십시오.
@@ -21,6 +26,9 @@
 ## 라우터의 결함과 수정
 
 2026-09-17에 라우터 소스를 읽고 세 가지를 보고했으며, 모두 이틀 안에 수정했습니다. 네 번째는 2026-09-19에 직접 겪어 발견했고 다음 날 수정했습니다.
+
+**라우터는 Daybreak 접근 프로그램 헤더를 보내지 않습니다(미해결, 2026-12-20).**
+115dkk 포크 0.12.34와 npm 배포판 0.12.88 어디에도 `x-codex-cyber-access-program`이나 Daybreak를 다루는 코드가 없습니다. `gpt-` 직행 규칙은 `gpt-5.6-sol`을 이름 그대로 보내므로 `Agent(gpt-worker)`는 5.6 Sol을 일반 접근으로 실행합니다. 설정으로도 붙일 수 없습니다. Anthropic 쪽 요청에서 ChatGPT 공급자는 정해진 헤더에 계정의 `authorization`과 `chatgpt-account-id`만 더해 업스트림 헤더를 만들고, 공급자 설정에는 헤더를 추가하는 항목이 없습니다. OpenAI 쪽 요청에서는 정해진 목록(`CODEX_FORWARD_HEADERS`)에 있는 헤더만 넘기는데 이 헤더는 그 목록에 없으므로, Codex 클라이언트가 켠 Daybreak도 라우터에서 빠집니다. `routes` 항목으로 모델 이름을 바꿀 수도 없습니다. 라우터가 직행 규칙을 `routes`보다 먼저 확인하므로, `gpt-`로 시작하는 이름을 키로 둔 경로는 쓰이지 않습니다. 0.12.35부터 0.12.88까지의 변경 기록에도 접근 프로그램은 나오지 않습니다.
 
 **긴 도구 이름 문제는 수정했지만 사용 중인 빌드를 확인해야 합니다.**
 Responses 함수 이름은 `^[a-zA-Z0-9_-]{1,64}$`와 일치해야 합니다. 이름 하나라도 조건을 어기면 해당 도구만 실패하는 것이 아니라 요청 전체가 실패합니다. Claude Code의 MCP 도구 이름은 `mcp__<server>__<tool>`입니다. claude.ai 커넥터의 서버 이름은 UUID이므로 접두사만 43자입니다. 이제 라우터는 바꿔야 하는 이름을 모두 변환합니다. 허용 문자로 정리한 이름의 앞 55자에 `_`와 원래 이름의 sha256 앞 8자리 16진수를 붙이므로 `a.b`와 `a-b`는 충돌하지 않습니다. 응답의 `function_call`에서는 원래 이름으로 되돌립니다. 이미 조건에 맞는 이름은 그대로 둡니다. 따라서 MCP 도구가 없는 세션에서는 출력이 바이트 단위로 같고 캐시 접두사도 바뀌지 않습니다. Issue #1은 종료했습니다. **0.3.0(2026-09-23)에 포함했으며 0.2.0에는 없습니다.**

@@ -18,7 +18,7 @@ Add one line to the environment's setup script:
 curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud/setup.sh | bash
 ```
 
-It installs `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent` and `/opt/gbh/gpt-check` and links the two commands into `/usr/local/bin`. Prefix `GBH_REF=v1.1.0` to the `bash` to pin a tag. The setup script needs raw.githubusercontent.com; chatgpt.com is reachable at any network level once it holds a secret. The script runs when the environment's cache is rebuilt (the script or the network settings change, or about every seven days), not on every session.
+It installs `/opt/gbh/gpt-proxy.mjs`, `/opt/gbh/gpt-agent` and `/opt/gbh/gpt-check` and links the two commands into `/usr/local/bin`. Prefix `GBH_REF=<tag>` to the `bash` to pin a tag; Daybreak needs v1.3.0 or later. The setup script needs raw.githubusercontent.com; chatgpt.com is reachable at any network level once it holds a secret. The script runs when the environment's cache is rebuilt (the script or the network settings change, or about every seven days), not on every session.
 
 ## Context window: 1M, guarded
 
@@ -47,7 +47,8 @@ A `gpt-agent` child is a plain `claude -p`, so the instructions in the agent fil
 
 ## When something fails
 
-- Run `gpt-check` first. `OK` means the credential works and the problem is elsewhere.
+- Run `gpt-check` first. `OK` means the credential works and the problem is elsewhere. It asks ASTRA by default; `gpt-check gpt-5.6-sol` also checks Daybreak access.
+- `-m daybreak` runs `gpt-5.6-sol`, and the proxy adds `x-codex-cyber-access-program: daybreak_blue` to that model only. Its log line then reads `->gpt-5.6-sol+daybreak_blue`; a line without `+daybreak_blue` comes from a proxy older than this kit, so stop it and let `gpt-agent` start a fresh one. A 403 `Daybreak isn't available for this model` or `... not authorized for this workspace` means the model or the account lost Daybreak: see `pitfalls.md`.
 - 401 `token_expired` from `gpt-check` or a worker: refresh the network secret.
 - The proxy log is `/tmp/gpt-proxy-8788.log`: one `req model=... effort=...` line per request, and the upstream status when a call fails.
 - If an upstream 400 names the model, check the Codex version before changing the slug. The proxy sends no `version` header by default. If you set `GPT_CODEX_VERSION` for ASTRA (`gpt-6.3-astra`), use 0.177.1 or later.

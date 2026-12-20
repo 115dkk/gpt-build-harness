@@ -2,7 +2,7 @@
 
 Backend implementation goes to the GPT workers without being asked; screens are drawn by Claude Opus 5.5. When a task fits, Claude delegates on its own and says so in one line, because being told to delegate every time is the chore this policy exists to remove.
 
-Since 2026-12-12, ASTRA (`gpt-6.3-astra`) is the main GPT worker, including for routine backend work. It costs less on the subscription than Daybreak Blue (`gpt-daybreak-blue`), now the fallback. Both default to `high`; reserve `xhigh` and `max` for genuinely hard problems. Opus 5.5 (`claude-opus-5-5`) draws the screens. Call ASTRA2 (`gpt-6.2-astra`) only in the two situations under "When to call ASTRA2".
+Since 2026-12-12, ASTRA (`gpt-6.3-astra`) is the main GPT worker, including for routine backend work. It costs less on the subscription than Daybreak Blue (`gpt-5.6-sol` under the `daybreak_blue` access program), now the fallback. Both default to `high`; reserve `xhigh` and `max` for genuinely hard problems. Opus 5.5 (`claude-opus-5-5`) draws the screens. Call ASTRA2 (`gpt-6.2-astra`) only in the two situations under "When to call ASTRA2".
 
 ## How to call them
 
@@ -33,6 +33,8 @@ Screens. ASTRA does not make views, components, layouts, styles or mockups. When
 ## What goes to Daybreak
 
 Fallback only. Give `Agent(gpt-worker)` the same backend brief if ASTRA refuses it on content grounds or fails twice on that same brief. The only other use is a read-only second opinion on ASTRA's backend work. Remove any ASTRA routing marker first. Daybreak never edits the frontend or i18n catalogues. It reports the wiring list and leaves the wiring to ASTRA.
+
+Through the router, `Agent(gpt-worker)` runs 5.6 Sol without the Daybreak access program, because ClaudeRipple (0.12.88 and earlier) does not send its header. It still covers a brief ASTRA failed twice, but may refuse a brief ASTRA refused on content grounds. If it does, tell the user rather than retrying; a cloud session's `gpt-agent -m daybreak` does send the header.
 
 ## When to call ASTRA2
 
