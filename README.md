@@ -1,6 +1,6 @@
 # gpt-build-harness
 
-Claude Code에서 별도의 API 요금 없이 ChatGPT **구독 쿼터**로 GPT 워커를 쓰는 스킬입니다. 백엔드 구현부터 프론트엔드 연결, i18n 카탈로그, 감사까지 ASTRA에게 먼저 맡깁니다. Daybreak Blue는 예비 백엔드 워커입니다. 화면은 Claude Opus 5.5가 맡고, 아키텍처와 설계, 결과 검증과 채택 여부는 Claude가 담당합니다.
+Claude Code에서 별도의 API 요금 없이 ChatGPT **구독 쿼터**로 GPT 워커를 쓰는 스킬입니다. 백엔드 구현부터 프론트엔드 연결, i18n 카탈로그, 감사까지 ASTRA에게 먼저 맡깁니다. Daybreak Blue는 예비 백엔드 워커입니다. 화면은 Claude Opus 5.6이 맡고, 아키텍처와 설계, 결과 검증과 채택 여부는 Claude가 담당합니다.
 
 로컬과 원격 조종 세션에서는 [ClaudeRipple](https://github.com/PBJ-2/clauderipple) 라우터를 거쳐 `Agent(astra-worker)`로 ASTRA를 부릅니다. 웹(claude.ai/code)에서는 `gpt-agent 작업서.md`를 쓰십시오.
 
@@ -11,7 +11,7 @@ Claude Code에서 별도의 API 요금 없이 ChatGPT **구독 쿼터**로 GPT �
 | ASTRA | `gpt-6.3-astra` | 백엔드 구현과 단위 테스트, 프론트엔드 연결, 전문 지식이 필요한 구현, i18n 카탈로그, 감사 | `Agent(astra-worker)` |
 | Daybreak Blue | `gpt-5.6-sol`에 `daybreak_blue` 접근 프로그램 | 백엔드 구현 대행과 ASTRA의 백엔드 작업에 대한 별도 검토 | `Agent(gpt-worker)` |
 | ASTRA2 | `gpt-6.2-astra` | 막다른 길에서 괴상하지만 통하는 해법을 찾는 일, 속도나 메모리처럼 숫자 하나만 중요한 최적화. 평범한 작업에는 부르지 않는다 | `Agent(astra2-worker)` |
-| Opus 5.5 | `claude-opus-5-5` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
+| Opus 5.6 | `claude-opus-5-6` | 화면 전부(프론트엔드를 처음 만드는 일 포함), GPT 쿼터가 바닥났을 때의 대타 | 메인 세션이 직접 하거나 Agent 도구에 `model: "opus"` |
 
 ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습니다. 여러 해법을 시험하며 목표로 정한 수치를 개선하는 일은 계속 ASTRA2가 맡도록 6.2를 유지했습니다.
 
@@ -22,6 +22,11 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
 - 웹(claude.ai/code)의 클라우드 세션: [cloud.md](references/cloud.md) ([한국어](references/cloud_ko.md))
 - 위임 방침: [gpt-workers.md](rules/gpt-workers.md) ([한국어](rules/gpt-workers_ko.md))
 - 워커 정의: [gpt-worker.md](agents/gpt-worker.md), [astra-worker.md](agents/astra-worker.md), [astra2-worker.md](agents/astra2-worker.md) (한국어는 각 파일의 `_ko` 짝)
+
+## 1.3.1에서 바뀐 것
+
+- **화면과 쿼터 소진 시의 대타를 Opus 5.6으로 옮겼다(2026-12-21).** 부르는 법은 그대로 `model: "opus"`다. 이 별칭은 최신 Opus를 가리키며, Claude Code 2.1.354에서 `claude-opus-5-6`으로 나가는 것을 확인했다.
+- **1M 압축을 지키는 모델에 `claude-opus-5-6`을 추가했다.** 전에 설치했다면 `context_1m_guard.py`를 새 파일로 바꾸십시오. 새 훅이 다음 세션을 시작할 때 `modelSettings`에 빠진 항목을 넣는다. Opus 5.5로 도는 세션도 있을 수 있어 `claude-opus-5-5` 항목은 남겨 두었다.
 
 ## 1.3.0에서 바뀐 것
 
@@ -98,6 +103,10 @@ ASTRA(6.3)의 버전 번호가 ASTRA2(6.2)보다 높은 데는 이유가 있습�
      },
      "autoCompactWindow": 1000000,
      "modelSettings": {
+       "claude-opus-5-6": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-6@high": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-6@xhigh": { "autoCompactWindow": 1000000 },
+       "claude-opus-5-6@max": { "autoCompactWindow": 1000000 },
        "claude-opus-5-5": { "autoCompactWindow": 1000000 },
        "claude-opus-5-5@high": { "autoCompactWindow": 1000000 },
        "claude-opus-5-5@xhigh": { "autoCompactWindow": 1000000 },

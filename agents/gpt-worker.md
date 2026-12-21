@@ -13,7 +13,7 @@ description: >-
   architecture and planning firmly and hand them over as the task.
   **Never put Daybreak on frontend work.** Its aesthetic sense is catastrophic
   and produces output no human can use; screens and styles are drawn by
-  Claude Opus 5.5 (the main session, or an Agent call with model "opus")
+  Claude Opus 5.6 (the main session, or an Agent call with model "opus")
   instead, and i18n catalogues go to `astra-worker`.
   Delegating all backend coding and receiving a "list of things to wire into
   the frontend" is the boundary; the wiring itself may go to `astra-worker`
