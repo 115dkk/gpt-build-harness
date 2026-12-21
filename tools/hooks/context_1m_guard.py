@@ -19,7 +19,7 @@ from pathlib import Path
 
 TARGET = 1_000_000
 BASES = (
-    "claude-opus-5-5", "claude-mythos-5-2", "claude-mythos-5-1",
+    "claude-opus-5-6", "claude-opus-5-5", "claude-mythos-5-2", "claude-mythos-5-1",
     "gpt-6.3-astra", "gpt-6.2-astra", "gpt-5.6-sol",
 )
 MODELS = tuple(base + suffix for base in BASES for suffix in ("", "@high", "@xhigh", "@max"))

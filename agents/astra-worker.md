@@ -12,8 +12,8 @@ description: >-
   placeholder sets identical, font-subset gates; the text has to read
   naturally, and ASTRA is better than Claude at keeping sentimental, dressed-up
   phrasing out of it. Audits of finished code or diffs. It does not draw:
-  since 2026-09-25 screens, styles and mockups belong to Claude Opus 5.5 (the
-  main session, or an Agent call with model "opus"), which draws better and
+  since 2026-09-25 screens, styles and mockups belong to Claude, now Opus 5.6
+  (the main session, or an Agent call with model "opus"), which draws better and
   also raises a frontend from nothing.
   Claude still settles the design and the interfaces and passes the verdict
   on the diff. Effort is high by default (gpt-6.3-astra@high in the

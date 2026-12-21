@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/115dkk/gpt-build-harness/main/cloud
 
 `gpt-agent`는 Daybreak를 비롯한 모든 자식 프로세스에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`과 `CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000`을 지정합니다. 부모 세션의 설정은 바꾸지 않습니다.
 
-`cloud/setup.sh`는 `~/.claude/settings.json`을 수정하거나 훅을 설치하지 않습니다. Claude Code가 이 파일을 읽는 환경이라면 저장소의 `tools/hooks/context_1m_guard.py`를 `~/.claude/hooks/`에 복사하십시오. 저장소 README의 예시에서 `autoCompactWindow`, `modelSettings`, `hooks.SessionStart` 항목을 가져와 기존 설정에 추가하고 다른 훅은 그대로 두십시오. `autoCompactWindow`는 최상위와 모델별 항목에 모두 `1000000`으로 지정하십시오. 대상은 Opus 5.5, Mythos 5.2와 5.1, ASTRA, ASTRA2, Daybreak이며 `@high`, `@xhigh`, `@max`를 붙인 이름도 포함합니다. 훅 명령은 `python "$HOME/.claude/hooks/context_1m_guard.py"`입니다. 필요하면 `python` 대신 `python3`를 쓰십시오. 설정을 마치면 새 세션을 시작하십시오. 값이 빠졌거나 더 작으면 훅이 설정 파일을 백업한 뒤 값을 복구합니다. 환경 변수로 더 작은 값을 지정했다면 경고만 합니다.
+`cloud/setup.sh`는 `~/.claude/settings.json`을 수정하거나 훅을 설치하지 않습니다. Claude Code가 이 파일을 읽는 환경이라면 저장소의 `tools/hooks/context_1m_guard.py`를 `~/.claude/hooks/`에 복사하십시오. 저장소 README의 예시에서 `autoCompactWindow`, `modelSettings`, `hooks.SessionStart` 항목을 가져와 기존 설정에 추가하고 다른 훅은 그대로 두십시오. `autoCompactWindow`는 최상위와 모델별 항목에 모두 `1000000`으로 지정하십시오. 대상은 Opus 5.6과 5.5, Mythos 5.2와 5.1, ASTRA, ASTRA2, Daybreak이며 `@high`, `@xhigh`, `@max`를 붙인 이름도 포함합니다. 훅 명령은 `python "$HOME/.claude/hooks/context_1m_guard.py"`입니다. 필요하면 `python` 대신 `python3`를 쓰십시오. 설정을 마치면 새 세션을 시작하십시오. 값이 빠졌거나 더 작으면 훅이 설정 파일을 백업한 뒤 값을 복구합니다. 환경 변수로 더 작은 값을 지정했다면 경고만 합니다.
 
 ## 워커 호출
 
